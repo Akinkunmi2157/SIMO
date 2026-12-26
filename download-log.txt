@@ -1,0 +1,156 @@
+🔑 Got authentication token
+
+🔍 Fetching deployment info for: BSgkFBuBRAh1A6aJqGNWq9MGr4iS
+   Resolving teams...
+   Trying BSgkFBuBRAh1A6aJqGNWq9MGr4iS in personal account...
+   Trying dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS in personal account...
+✅ Got deployment info
+
+📦 Deployment ID:  dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS
+🌐 Deployment URL: simo-3risdjcew-akinbola-s-projects1.vercel.app
+📁 Project:        simo-app
+
+📋 Fetching file tree from API...
+
+✅ Got file tree (11 top-level entries)
+
+📁 Output directory: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source
+
+🗑️  Clearing previous download...
+
+⬇️  Downloading files...
+   (Use --verbose to see detailed progress)
+
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/dist/assets/index-CPXH7QPi.js
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/dist/assets/index-CiYxjLG0.css
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/dist/assets/logo-cover.png
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/dist/assets/logo-footer.png
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/dist/index.html
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/public/assets/logo-cover.png
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/public/assets/logo-footer.png
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/components/Chat.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/components/Icon.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/components/InstitutionPicker.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/components/Invites.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/components/ui.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/lib/db.js
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/lib/institutions.js
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/lib/logic.js
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/lib/onboarding.js
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/lib/router.js
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/lib/rules.js
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/lib/validate.js
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/pages/Account.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/pages/Admin.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/pages/Auth.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/pages/Messages.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/pages/Onboarding.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/pages/Student.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/pages/StudentDetail.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/pages/Supervisor.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/pages/TrainingReport.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/reports/MivaLogbook.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/reports/StandardReport.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/App.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/chat.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/config.js
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/context.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/main.jsx
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/src/styles.css
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/supabase/migration-002-onboarding.sql
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/supabase/migration-003-quality.sql
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/supabase/migration-004-invites-chat.sql
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/supabase/schema.sql
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/.env.example
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/README.md
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/eslint.config.js
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/index.html
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/package-lock.json
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/package.json
+✅ Downloaded: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/source/vite.config.js
+
+🎉 All files processed successfully!
+
+📊 Running comparison...
+
+📁 Total files: 47
+   ✅ Downloaded: 47
+   ⏭️  Skipped: 0
+   ❌ Failed: 0
+💾 Total size: 1.21 MB
+
+📈 File types breakdown:
+   jsx               20 files
+   js                11 files
+   png                4 files
+   sql                4 files
+   css                2 files
+   html               2 files
+   json               2 files
+   example            1 files
+   md                 1 files
+
+🌳 File structure tree:
+
+├── 📁 dist
+│   ├── 📁 assets
+│   │   ├── 📄 index-CiYxjLG0.css
+│   │   ├── 📄 index-CPXH7QPi.js
+│   │   ├── 📄 logo-cover.png
+│   │   └── 📄 logo-footer.png
+│   └── 📄 index.html
+├── 📁 public
+│   └── 📁 assets
+│       ├── 📄 logo-cover.png
+│       └── 📄 logo-footer.png
+├── 📁 src
+│   ├── 📁 components
+│   │   ├── 📄 Chat.jsx
+│   │   ├── 📄 Icon.jsx
+│   │   ├── 📄 InstitutionPicker.jsx
+│   │   ├── 📄 Invites.jsx
+│   │   └── 📄 ui.jsx
+│   ├── 📁 lib
+│   │   ├── 📄 db.js
+│   │   ├── 📄 institutions.js
+│   │   ├── 📄 logic.js
+│   │   ├── 📄 onboarding.js
+│   │   ├── 📄 router.js
+│   │   ├── 📄 rules.js
+│   │   └── 📄 validate.js
+│   ├── 📁 pages
+│   │   ├── 📄 Account.jsx
+│   │   ├── 📄 Admin.jsx
+│   │   ├── 📄 Auth.jsx
+│   │   ├── 📄 Messages.jsx
+│   │   ├── 📄 Onboarding.jsx
+│   │   ├── 📄 Student.jsx
+│   │   ├── 📄 StudentDetail.jsx
+│   │   ├── 📄 Supervisor.jsx
+│   │   └── 📄 TrainingReport.jsx
+│   ├── 📁 reports
+│   │   ├── 📄 MivaLogbook.jsx
+│   │   └── 📄 StandardReport.jsx
+│   ├── 📄 App.jsx
+│   ├── 📄 chat.jsx
+│   ├── 📄 config.js
+│   ├── 📄 context.jsx
+│   ├── 📄 main.jsx
+│   └── 📄 styles.css
+├── 📁 supabase
+│   ├── 📄 migration-002-onboarding.sql
+│   ├── 📄 migration-003-quality.sql
+│   ├── 📄 migration-004-invites-chat.sql
+│   └── 📄 schema.sql
+├── 📄 .env.example
+├── 📄 eslint.config.js
+├── 📄 index.html
+├── 📄 package-lock.json
+├── 📄 package.json
+├── 📄 README.md
+└── 📄 vite.config.js
+
+✨ Download and verification complete!
+📄 Full log saved to: /Users/21ctltech/SIMO/out/dpl_BSgkFBuBRAh1A6aJqGNWq9MGr4iS/download-log.txt
+   (Use --verbose to see file tree and skipped files)
+
