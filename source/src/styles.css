@@ -258,19 +258,8 @@ table.rating input{width:auto}
 /* ---------- SIMO brand + sign-in transition ---------- */
 .auth-hero .brand{font-size:3.2rem;font-weight:800;letter-spacing:.06em;line-height:1;margin-bottom:.6rem}
 .auth-hero h1{font-weight:600;opacity:.95}
-.auth-hero,.auth-form{transition:transform .9s cubic-bezier(.65,0,.35,1),opacity .9s ease}
-/* green panel (52.4% wide) moves right by the white panel's width; white panel moves left by the green panel's width */
-.auth.leaving .auth-hero{transform:translateX(90.9%)}
-.auth.leaving .auth-form{transform:translateX(-110%)}
 .auth-hero{position:relative;z-index:2;box-shadow:0 0 40px rgba(0,0,0,.18)}
 .auth-form{position:relative;z-index:1}
-.shell.enter{animation:simoEnter .45s ease-out}
-@keyframes simoEnter{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
-@media (max-width:820px){
-  .auth.leaving .auth-hero{transform:translateY(100%)}
-  .auth.leaving .auth-form{transform:translateY(-100%)}
-}
-@media (prefers-reduced-motion:reduce){.auth-hero,.auth-form{transition:none}.shell.enter{animation:none}}
 
 /* ---------- institution picker ---------- */
 .picker{position:relative}
@@ -403,7 +392,7 @@ table.t td{vertical-align:middle}
 .ob-side h2{color:#fff;font-size:1.65rem;margin-bottom:.6rem}
 .ob-lead{opacity:.85;font-size:.95rem;line-height:1.55;margin:0 0 2rem}
 .ob-steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:.35rem}
-.ob-steps li{display:flex;gap:.85rem;align-items:center;padding:.6rem .7rem;border-radius:12px;opacity:.6;transition:all .2s}
+.ob-steps li{display:flex;gap:.85rem;align-items:center;padding:.6rem .7rem;border-radius:12px;opacity:.6;transition:opacity .2s,background .2s}
 .ob-steps li.now{opacity:1;background:rgba(255,255,255,.1)}
 .ob-steps li.done{opacity:.95}
 .ob-steps b{display:block;color:#fff;font-size:.93rem}
@@ -414,8 +403,7 @@ table.t td{vertical-align:middle}
 .ob-side-foot{margin-top:auto;font-size:.8rem;opacity:.75;padding-top:1.5rem}
 .ob-side-foot a{color:#fff}
 .ob-main{display:flex;justify-content:center;align-items:flex-start;padding:3rem 2rem}
-.ob-card{width:100%;max-width:760px;background:#fff;border:1px solid #e3e9e5;border-radius:18px;box-shadow:0 10px 40px rgba(16,40,28,.08);padding:2rem 2.2rem;animation:obIn .35s ease-out}
-@keyframes obIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ob-card{width:100%;max-width:760px;background:#fff;border:1px solid #e3e9e5;border-radius:18px;box-shadow:0 10px 40px rgba(16,40,28,.08);padding:2rem 2.2rem}
 .ob-head{margin-bottom:1.4rem}
 .ob-count{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--brand)}
 .ob-head h1{display:flex;align-items:center;gap:.55rem;font-size:1.5rem;margin:.35rem 0 .9rem}
@@ -440,7 +428,7 @@ table.t td{vertical-align:middle}
 .ob-done{text-align:center;padding:3rem 2.2rem}
 .ob-done h1{font-size:1.7rem;margin:1rem 0 .5rem}
 .ob-done p{max-width:460px;margin:0 auto 1.6rem}
-.ob-done-icon{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;margin:0 auto;background:var(--ok-bg);color:var(--ok);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.ob-done-icon{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;margin:0 auto;background:var(--ok-bg);color:var(--ok);animation:pop .4s .08s cubic-bezier(.2,1.6,.4,1) backwards}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .ob .sigbox canvas{max-width:100%}
 
@@ -560,3 +548,44 @@ div.day{display:flex;gap:1rem;align-items:flex-start;padding:.75rem 0;border-top
 .lb .std-cover h1{font-size:34pt;margin:0 0 4mm;letter-spacing:.04em}.lb .std-inst{font-size:17pt;font-weight:700;text-transform:uppercase}.lb .std-who{text-align:left}
 .lb .f .v .sig{white-space:nowrap}.lb .f .v .sig .sg{height:8mm;max-width:24mm;object-fit:contain;object-position:left bottom}
 @media print{.shell{display:block}.main{padding:0;max-width:none;margin:0}.topbar.mobile-only{display:none}.lb{zoom:1}}
+
+/* ---------- smooth screen changes (src/lib/smooth.js) ----------
+   The green panel and the white card are the same objects on each screen, so they glide from one place to the next.
+   Only position and opacity move, which phones draw smoothly. */
+:root{--glide:cubic-bezier(.22,1,.36,1)}
+html[data-move=enter] :is(.auth-hero,.ob-side){view-transition-name:brand}
+html:not([data-move=home])[data-move] :is(.auth-card,.ob-card){view-transition-name:card}
+html[data-move=home] .main{view-transition-name:content}
+html:is([data-move=next],[data-move=back]) .ob-card .ob-grid{view-transition-name:step}
+@media (min-width:901px){html[data-move=home] :is(.auth-hero,.ob-side,.side){view-transition-name:brand}}
+::view-transition{pointer-events:none}
+::view-transition-group(*){animation-duration:.36s;animation-timing-function:var(--glide)}
+/* equal fades, so anything that looks the same on both screens does not flicker */
+::view-transition-old(*),::view-transition-new(*){animation-duration:.2s;animation-timing-function:ease-out}
+/* the panel and card keep a solid background of their own, so nothing turns pale while the contents swap */
+::view-transition-old(brand),::view-transition-new(brand),::view-transition-old(card),::view-transition-new(card){width:100%;height:100%;object-fit:none;object-position:left top;overflow:clip}
+::view-transition-old(brand),::view-transition-old(card){animation:.1s ease-out both fade-out}
+::view-transition-new(brand),::view-transition-new(card){animation:.2s .05s ease-out both fade-in}
+::view-transition-image-pair(brand){background:linear-gradient(165deg,var(--brand),#0a3f26);overflow:clip}
+html[data-move=home]::view-transition-image-pair(brand){background:#10291c}
+::view-transition-image-pair(card){background:#fff;border-radius:16px;overflow:clip}
+::view-transition-group(brand){z-index:1}::view-transition-group(card){z-index:2}::view-transition-group(content){z-index:2}::view-transition-group(step){z-index:3}
+::view-transition-new(content){animation:.32s var(--glide) both rise}
+html:is([data-move=next],[data-move=back])::view-transition-group(*){animation-duration:.26s}
+html[data-move=next]::view-transition-old(step){animation:.1s ease-out both leave-left}
+html[data-move=next]::view-transition-new(step){animation:.26s var(--glide) both from-right}
+html[data-move=back]::view-transition-old(step){animation:.1s ease-out both leave-right}
+html[data-move=back]::view-transition-new(step){animation:.26s var(--glide) both from-left}
+@keyframes fade-out{to{opacity:0}}
+@keyframes fade-in{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes from-right{from{opacity:0;transform:translateX(28px)}}
+@keyframes from-left{from{opacity:0;transform:translateX(-28px)}}
+@keyframes leave-left{to{opacity:0;transform:translateX(-16px)}}
+@keyframes leave-right{to{opacity:0;transform:translateX(16px)}}
+/* buttons react the moment they are touched */
+.btn,.linkish,.nav a,.seg button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn{transition:transform .12s ease-out,background-color .12s,border-color .12s}
+.btn:active:not(:disabled){transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.ob-done-icon{animation:none}.btn,.ob-progress>i{transition:none}.btn:active:not(:disabled){transform:none}}
+.ob-photo .photo-box{flex:none}

@@ -3,9 +3,10 @@
 //  Students: personal → academic → placement → organization → signature.
 //  Industry / institution supervisors: a shorter, role-specific setup.
 // =====================================================================
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import cfg from "../config";
 import DB from "../lib/db";
+import { smooth } from "../lib/smooth";
 import { useApp } from "../context";
 import { ROLE, fmt, readImage } from "../lib/logic";
 import { navigate } from "../lib/router";
@@ -55,13 +56,20 @@ const stepErrors = (key, v, role) => ({
 }[key] || (() => ({})))();
 
 export default function Onboarding() {
-  const { me, myStudent, refresh, safe, toast } = useApp();
+  const { me, myStudent, refresh, load, enter: open, safe, toast } = useApp();
   const steps = STEPS[me.role] || STEPS.student;
   const s = myStudent || {};
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errs, setErrs] = useState({});
+  const ready = useRef(null); // the dashboard's data, loading while "You're all set" is on screen
+  const list = useRef();
+  // On phones the steps are a sideways strip: keep the current one in view
+  useLayoutEffect(() => {
+    const ol = list.current, li = ol?.children[step];
+    if (li && ol.scrollWidth > ol.clientWidth) ol.scrollLeft = li.offsetLeft - ol.offsetLeft - (ol.clientWidth - li.offsetWidth) / 2;
+  }, [step]);
   const [v, setV] = useState({
     full_name: me.full_name || "", phone: me.phone || "", job_title: me.job_title || "", organisation: me.organisation || "",
     institution: me.role === "student" ? s.institution || "" : me.institution || "", signature: me.signature || "",
@@ -91,14 +99,14 @@ export default function Onboarding() {
       toast(Object.keys(found).length === 1 ? "Please correct the highlighted field" : `Please correct the ${Object.keys(found).length} highlighted fields`, true);
       return focusFirstError(found);
     }
-    if (step < steps.length - 1) { setStep(step + 1); window.scrollTo({ top: 0 }); return; }
+    if (step < steps.length - 1) { go(step + 1); return; }
     await finish();
   };
 
   const finish = async () => {
     for (let i = 0; i < steps.length; i++) {
       const found = stepErrors(steps[i].key, v, me.role);
-      if (Object.keys(found).length) { setStep(i); setErrs(found); toast("Some details need correcting before you finish", true); return; }
+      if (Object.keys(found).length) { go(i); setErrs(found); toast("Some details need correcting before you finish", true); return; }
     }
     setBusy(true);
     try {
@@ -113,13 +121,26 @@ export default function Onboarding() {
           await DB.update("students", me.id, Object.fromEntries(keys.map((k) => [k, typeof v[k] === "string" ? v[k].trim() : v[k]])));
         }
       });
-      setDone(true);
+      ready.current = load();
+      ready.current.catch(() => {}); // tried again when the button is pressed
+      smooth(() => { setDone(true); toCard(); }, "next");
     } catch { /* message already shown */ } finally { setBusy(false); }
   };
-  const enter = () => { navigate("#/dashboard"); refresh(); };
+  const enter = async () => {
+    setBusy(true);
+    try {
+      const data = await safe(() => ready.current.catch(() => load()));
+      navigate("#/dashboard"); open(data);
+    } catch { /* message already shown */ } finally { setBusy(false); }
+  };
   const signOut = async () => { await DB.signOut(); navigate(""); refresh(); };
   const pick = async (k, e, w) => { const url = await safe(() => readImage(e.target.files[0], w)); setV({ ...v, [k]: url }); clearErr(k); };
-  const go = (i) => { setErrs({}); setStep(i); window.scrollTo({ top: 0 }); };
+  // Desktop: top of the page. Phones: top of the form, below the green header
+  const toCard = () => {
+    const card = document.querySelector(".ob-card"), phone = window.matchMedia("(max-width: 900px)").matches;
+    window.scrollTo(0, phone && card ? Math.max(0, card.getBoundingClientRect().top + window.scrollY - 12) : 0);
+  };
+  const go = (i) => smooth(() => { setErrs({}); setStep(i); toCard(); }, i > step ? "next" : "back");
   const E = (k) => errs[k];
 
   return (
@@ -130,7 +151,7 @@ export default function Onboarding() {
         <p className="ob-lead">{isStudent
           ? "Let's set up your SIWES profile. This fills your logbook's Student's Particulars and Organization pages, so your supervisors can start working with you."
           : `Set up your ${ROLE[me.role].toLowerCase()} profile. Your name, position and signature appear on the logbooks you sign.`}</p>
-        <ol className="ob-steps">
+        <ol className="ob-steps" ref={list}>
           {steps.map((st, i) => {
             const state = stepState(i);
             return (
@@ -157,7 +178,7 @@ export default function Onboarding() {
                 <ul>{!orgFilled && <li>Organization profile (products, structure and chart)</li>}{!v.photo && <li>Passport photograph</li>}{!v.signature && <li>Signature</li>}</ul>
                 <span className="muted small">You'll find them under My details.</span>
               </div>)}
-            <button className="btn primary lg" id="obEnter" onClick={enter}>Go to my dashboard <Icon name="arrow" size={16} /></button>
+            <button className="btn primary lg" id="obEnter" disabled={busy} onClick={enter}>Go to my dashboard <Icon name="arrow" size={16} /></button>
           </div>
         ) : (
           <form className="ob-card" id="obForm" onSubmit={next} noValidate>

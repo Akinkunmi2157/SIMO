@@ -8,19 +8,19 @@ import Signers, { PageStatus } from "../components/Signers";
 import { Empty, Loading, Modal, PageHeader, SignaturePad } from "../components/ui";
 
 function useStudents() {
-  const { me, profiles, name } = useApp();
-  const [list, setList] = useState(null);
+  const { me, profiles, name, cache } = useApp();
+  const [list, setList] = useState(() => cache.current.students || null);
   useEffect(() => {
     let alive = true;
-    DB.list("students").then((r) => alive && setList(r)).catch((e) => { console.error(e); if (alive) setList([]); });
+    DB.list("students").then((r) => { cache.current.students = r; if (alive) setList(r); }).catch((e) => { console.error(e); if (alive) setList([]); });
     return () => { alive = false; };
-  }, [me.id, profiles]);
+  }, [me.id, profiles, cache]);
   return list?.map((s) => ({ ...s, name: name(s.id) }));
 }
 
 export function SupervisorDashboard() {
   const { me } = useApp();
-  const [b] = useLogbook();
+  const [b] = useLogbook(undefined, true);
   const students = useStudents();
   if (!b || !students) return <Loading />;
   const todo = b.pages.filter((p) => needsMySignature(p, me.role));

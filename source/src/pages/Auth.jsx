@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import cfg from "../config";
 import DB from "../lib/db";
+import { smooth } from "../lib/smooth";
 import { useApp } from "../context";
 import { navigate } from "../lib/router";
 import Icon from "../components/Icon";
@@ -20,12 +21,11 @@ const CODE_LENGTH = 6;   // must match "Email OTP length" in Supabase
 const RESEND_AFTER = 60; // seconds
 
 export default function Auth() {
-  const { refresh, safe, toast } = useApp();
+  const { load, enter: open, safe, toast } = useApp();
   // Opened from a supervisor invitation link?
   const [code] = useState(() => { try { return localStorage.getItem("simo_invite") || (window.location.hash.match(/^#\/join\/([\w-]+)/) || [])[1] || null; } catch { return null; } });
   const [invite, setInvite] = useState(null);
   const [mode, setMode] = useState(code ? "up" : "in");
-  const [leaving, setLeaving] = useState(false);
   const [f, setF] = useState({ full_name: "", role: "student", email: "", password: "" });
   const [errs, setErrs] = useState({});
   const [otp, setOtp] = useState("");
@@ -41,7 +41,7 @@ export default function Auth() {
     return () => clearTimeout(t);
   }, [wait]);
   const show = (m) => { setMode(m); setErrs({}); setOtp(""); };
-  const askCode = (m) => { show(m); setWait(RESEND_AFTER); };
+  const askCode = (m) => smooth(() => { show(m); setWait(RESEND_AFTER); }, "next");
   useEffect(() => {
     if (!code) return;
     DB.rpc("invitation_preview", { code }).then((p) => {
@@ -52,16 +52,14 @@ export default function Auth() {
   const forget = () => { try { localStorage.removeItem("simo_invite"); } catch { /* unavailable */ } setInvite(null); navigate(""); window.location.reload(); };
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); if (errs[k]) setErrs({ ...errs, [k]: "" }); };
 
-  // After a successful sign-in: the green panel slides right, the white panel slides left, then the dashboard opens
+  // Signed in: get everything ready while the button says "Please wait", then move straight to the next screen
   const enter = async () => {
-    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setLeaving(true);
-    await new Promise((r) => setTimeout(r, reduce ? 0 : 950));
-    navigate("#/dashboard"); refresh();
+    const data = await safe(load);
+    navigate("#/dashboard"); open(data);
   };
   // One request at a time; safe() has already shown any error
   const once = async (work) => {
-    if (leaving || working.current) return;
+    if (working.current) return;
     working.current = true; setBusy(true);
     try { await work(); } catch (e) { if (!e.shown) throw e; } finally { working.current = false; setBusy(false); }
   };
@@ -78,8 +76,8 @@ export default function Auth() {
       if (mode === "upCode") {
         await safe(() => DB.verifyCode(email, otp, "signup"));
         // If this email was signed up before but never confirmed, Supabase kept that first password.
-        // The email is proven now, so save the password typed here.
-        if (f.password) await DB.updatePassword(f.password).catch((err) => { if (err.code !== "same_password") toast("Email confirmed. If you can't sign in later, use Forgot password.", true); });
+        // The email is proven now, so save the password typed here. It runs in the background: nothing waits for it.
+        if (f.password) DB.updatePassword(f.password).catch((err) => { if (err.code !== "same_password") toast("Email confirmed. If you can't sign in later, use Forgot password.", true); });
         await enter(); return;
       }
       if (mode === "up") {
@@ -106,7 +104,7 @@ export default function Auth() {
   });
 
   return (
-    <div className={`auth ${leaving ? "leaving" : ""}`}>
+    <div className="auth">
       <section className="auth-hero">
         <div style={{ maxWidth: 480 }}>
           <div className="logo-mark" style={{ width: 52, height: 52, fontSize: "1.4rem", marginBottom: "1rem" }}>S</div>

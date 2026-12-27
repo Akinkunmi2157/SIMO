@@ -8,7 +8,7 @@ import { Loading, PageHeader, StatCard } from "../components/ui";
 
 export default function StudentDashboard() {
   const { me, myStudent: s } = useApp();
-  const [b] = useLogbook(me.id);
+  const [b] = useLogbook(me.id, true);
   if (!b) return <Loading />;
   const now = iso(today()), started = now >= s.start_date, ended = now > s.end_date;
   const written = b.logs.some((l) => l.entry_date === now);

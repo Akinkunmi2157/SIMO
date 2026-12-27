@@ -70,8 +70,10 @@ function SupabaseDB() {
       const { data } = await sb.auth.getSession();
       const u = data.session && data.session.user;
       if (!u) return null;
-      const p = chk(await sb.from("profiles").select("*").eq("id", u.id).maybeSingle());
-      const sig = chk(await sb.from("signatures").select("image").eq("user_id", u.id).maybeSingle());
+      const [p, sig] = (await Promise.all([
+        sb.from("profiles").select("*").eq("id", u.id).maybeSingle(),
+        sb.from("signatures").select("image").eq("user_id", u.id).maybeSingle(),
+      ])).map(chk);
       return p && { ...p, signature: sig?.image || "" };
     },
     // Signatures are private to their owner; the database copies one onto a page when it is signed
