@@ -1,43 +1,65 @@
 // Supervisors: pages waiting for a signature, their students, and signing
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import DB from "../lib/db";
 import { useApp, useLogbook } from "../context";
-import { fmt, fmtDay, iso, needsMySignature, pageTitle } from "../lib/logic";
+import { fmt, fmtDay, needsMySignature, pageTitle } from "../lib/logic";
 import Icon from "../components/Icon";
 import Signers, { PageStatus } from "../components/Signers";
 import { Empty, Loading, Modal, PageHeader, SignaturePad } from "../components/ui";
 
+// The supervisor's students (light records) with their names
 function useStudents() {
   const { me, profiles, name, cache } = useApp();
   const [list, setList] = useState(() => cache.current.students || null);
   useEffect(() => {
     let alive = true;
-    DB.list("students").then((r) => { cache.current.students = r; if (alive) setList(r); }).catch((e) => { console.error(e); if (alive) setList([]); });
+    DB.myStudents().then((r) => { cache.current.students = r; if (alive) setList(r); }).catch((e) => { console.error(e); if (alive) setList((l) => l || []); });
     return () => { alive = false; };
   }, [me.id, profiles, cache]);
-  return list?.map((s) => ({ ...s, name: name(s.id) }));
+  return useMemo(() => list?.map((s) => ({ ...s, name: name(s.id) })).sort((a, b) => a.name.localeCompare(b.name)), [list, name]);
+}
+
+// Pages still missing a signature. Updates by itself when a student sends one, and when the user returns to this tab
+function useUnsigned() {
+  const { me, cache } = useApp();
+  const [pages, setPages] = useState(() => cache.current.unsigned || null);
+  useEffect(() => {
+    let alive = true;
+    const get = () => DB.unsignedPages().then((r) => { cache.current.unsigned = r; if (alive) setPages(r); }).catch((e) => { console.error(e); if (alive) setPages((p) => p || []); });
+    get();
+    const off = DB.subscribe("logbook_pages", get);
+    window.addEventListener("focus", get);
+    return () => { alive = false; off(); window.removeEventListener("focus", get); };
+  }, [me.id, cache]);
+  return pages;
 }
 
 export function SupervisorDashboard() {
   const { me } = useApp();
-  const [b] = useLogbook(undefined, true);
-  const students = useStudents();
-  if (!b || !students) return <Loading />;
-  const todo = b.pages.filter((p) => needsMySignature(p, me.role));
-  const by = (id) => students.find((s) => s.id === id);
+  const students = useStudents(), pages = useUnsigned();
+  const [find, setFind] = useState("");
+  if (!pages || !students) return <Loading />;
+  const rows = students.map((s) => ({ s, todo: pages.filter((p) => p.student_id === s.id && needsMySignature(p, s, me.id)) }));
+  const waiting = rows.filter((r) => r.todo.length), total = waiting.reduce((n, r) => n + r.todo.length, 0);
+  const words = find.trim().toLowerCase();
+  const shown = rows.filter(({ s }) => `${s.name} ${s.matric_no} ${s.company_name}`.toLowerCase().includes(words));
+  const titles = (r) => r.todo.slice(0, 3).map((p) => pageTitle(p, r.s)).join(", ") + (r.todo.length > 3 ? ` and ${r.todo.length - 3} more` : "");
   return (
     <>
-      <PageHeader title={`Hello, ${me.full_name}`} subtitle={todo.length ? `${todo.length} page${todo.length === 1 ? "" : "s"} waiting for your signature` : "Nothing is waiting for your signature"} />
+      <PageHeader title={`Hello, ${me.full_name}`} subtitle={total ? `${total} page${total === 1 ? "" : "s"} waiting for your signature` : "Nothing is waiting for your signature"} />
       <div className="stack">
         <div className="card"><div className="card-h"><h3>To sign</h3></div>
-          {todo.length ? todo.map((p) => (
-            <a key={p.id} className="linkrow" href={`#/student/${p.student_id}`}><span><b>{by(p.student_id)?.name} · {pageTitle(p, by(p.student_id))}</b><small>Sent {fmt(iso(p.sent_at))}</small></span><span className="btn sm primary">Open</span></a>))
+          {waiting.length ? waiting.map((r) => (
+            <a key={r.s.id} className="linkrow" href={`#/student/${r.s.id}`}><span><b>{r.s.name}</b><small>{titles(r)}</small></span><span className="btn sm primary">Open {r.todo.length > 1 ? `(${r.todo.length})` : ""}</span></a>))
             : <Empty icon="check" title="You're up to date">When a student gives you access to a page, it appears here.</Empty>}
         </div>
-        <div className="card"><div className="card-h"><h3>My students</h3></div>
-          {students.length ? students.map((s) => (
-            <a key={s.id} className="linkrow" href={`#/student/${s.id}`}><span><b>{s.name}</b><small>{[s.matric_no, s.company_name].filter(Boolean).join(" · ")}</small></span><Icon name="arrow" size={16} /></a>))
-            : <Empty icon="users" title="No students yet">Open the link your student sent you to be added.</Empty>}
+        <div className="card"><div className="card-h"><h3>My students{students.length > 1 ? ` (${students.length})` : ""}</h3></div>
+          {students.length > 6 && <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search by name, matric number or company" aria-label="Search students" style={{ marginBottom: ".6rem" }} />}
+          {shown.map(({ s }) => (
+            <a key={s.id} className="linkrow" href={`#/student/${s.id}`}><span><b>{s.name}</b><small>{[s.matric_no, s.company_name].filter(Boolean).join(" · ")}</small></span><Icon name="arrow" size={16} /></a>))}
+          {!students.length && <Empty icon="users" title="No students yet">Open the link your student sent you to be added.</Empty>}
+          {students.length > 0 && !shown.length && <p className="muted">No student matches “{find}”.</p>}
+          {students.length > 0 && <p className="small muted" style={{ margin: ".6rem 0 0" }}>To add another student, open the link they send you while signed in here.</p>}
         </div>
       </div>
     </>
@@ -89,7 +111,7 @@ export function StudentPages({ sid }) {
   if (!b || !students) return <Loading />;
   const s = students.find((x) => x.id === sid);
   if (!s) return <Empty icon="users" title="This student isn't linked to you"><a href="#/dashboard">Back to dashboard</a></Empty>;
-  const mine = (p) => needsMySignature(p, me.role);
+  const mine = (p) => needsMySignature(p, s, me.id);
   const pages = b.pages.slice().sort((x, y) => mine(y) - mine(x) || (x.period_start < y.period_start ? 1 : -1));
   const close = () => setAct(null), done = () => { setAct(null); reload(); };
   const A = act && { sign: SignModal, back: ReturnModal }[act.type];

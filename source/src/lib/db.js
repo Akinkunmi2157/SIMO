@@ -78,11 +78,20 @@ function SupabaseDB() {
     },
     // Signatures are private to their owner; the database copies one onto a page when it is signed
     async saveSignature(user_id, image) { chk(await sb.from("signatures").upsert({ user_id, image }, { onConflict: "user_id" })); },
-    async list(table, match = {}, order) {
-      let q = sb.from(table).select("*");
+    async list(table, match = {}, order, cols = "*") {
+      let q = sb.from(table).select(cols);
       for (const [k, v] of Object.entries(match)) q = v === null ? q.is(k, null) : q.eq(k, v);
       if (order) q = q.order(order.col, { ascending: !order.desc });
       return chk(await q);
+    },
+    // A supervisor's students and unsigned pages, without photos or signature images, so the dashboard stays quick with many students
+    async myStudents() {
+      return this.list("students", {}, null, "id,matric_no,institution,company_name,start_date,end_date,industry_supervisor_id,school_supervisor_id");
+    },
+    async unsignedPages() {
+      return chk(await sb.from("logbook_pages")
+        .select("id,student_id,kind,period_start,period_end,status,sent_at,industry_signed_at,school_signed_at")
+        .eq("status", "sent").or("industry_signed_at.is.null,school_signed_at.is.null").order("sent_at", { ascending: false }));
     },
     async get(table, id) { return chk(await sb.from(table).select("*").eq("id", id).maybeSingle()); },
     async insert(table, row) { return chk(await sb.from(table).insert(row).select().single()); },

@@ -490,7 +490,7 @@ input.invalid:focus,textarea.invalid:focus,select.invalid:focus,.invalid input:f
 .invite-note{display:flex;gap:.35rem;align-items:flex-start;background:#fff8e6;border:1px solid #f5dfa6;color:#7a5600;border-radius:8px;padding:.45rem .6rem}
 .invite-banner{display:flex;gap:.7rem;align-items:flex-start;background:var(--brand-soft);border:1px solid #bfdfcb;border-radius:12px;padding:.75rem .85rem;margin-bottom:1rem;color:var(--brand-2);font-size:.9rem}
 .invite-banner small{display:block;color:var(--muted);margin-top:.25rem}
-.invite-banner.bad{background:#fef3f2;border-color:#fecdca;color:#b42318}
+.invite-note-line{margin:0 0 .9rem;color:var(--muted);font-size:.9rem}
 
 /* ---------- email codes (sign up / forgot password) ---------- */
 .auth-title{font-size:1.25rem;margin:0 0 .4rem}

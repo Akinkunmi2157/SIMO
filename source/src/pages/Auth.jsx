@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import cfg from "../config";
 import DB from "../lib/db";
 import { smooth } from "../lib/smooth";
+import { clearInvite, linkCode, markSeen, savedInvite, seenBefore } from "../lib/invite";
 import { useApp } from "../context";
 import { navigate } from "../lib/router";
 import Icon from "../components/Icon";
@@ -22,17 +23,21 @@ const RESEND_AFTER = 60; // seconds
 
 export default function Auth() {
   const { load, enter: open, safe, toast } = useApp();
-  // Opened from a supervisor invitation link?
-  const [code] = useState(() => { try { return localStorage.getItem("simo_invite") || (window.location.hash.match(/^#\/join\/([\w-]+)/) || [])[1] || null; } catch { return null; } });
+  // Opened from a supervisor's invitation link? note: a quiet line, shown only to someone who has just opened an old link
+  const [code, setCode] = useState(savedInvite);
+  const [opened, setOpened] = useState(() => Boolean(linkCode()));
   const [invite, setInvite] = useState(null);
-  const [mode, setMode] = useState(code ? "up" : "in");
+  const [note, setNote] = useState("");
+  const [tries, setTries] = useState(0);
+  const [checking, setChecking] = useState(Boolean(code));
+  const [mode, setMode] = useState(code && !seenBefore() ? "up" : "in");
   const [f, setF] = useState({ full_name: "", role: "student", email: "", password: "" });
   const [errs, setErrs] = useState({});
   const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
   const working = useRef(false);
-  const invited = invite && !invite.bad;
+  const invited = Boolean(invite), student = invite?.student_name.split(" ")[0];
   const isCode = mode === "upCode" || mode === "resetCode";
   const email = f.email.trim().toLowerCase();
   useEffect(() => {
@@ -42,19 +47,34 @@ export default function Auth() {
   }, [wait]);
   const show = (m) => { setMode(m); setErrs({}); setOtp(""); };
   const askCode = (m) => smooth(() => { show(m); setWait(RESEND_AFTER); }, "next");
+  // A link pasted into a tab where SIMO is already open
   useEffect(() => {
-    if (!code) return;
+    const on = () => {
+      const c = linkCode();
+      if (!c) return;
+      setCode(c); setOpened(true); setInvite(null); setNote(""); setChecking(true); setMode(seenBefore() ? "in" : "up"); setTries((n) => n + 1);
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  useEffect(() => {
+    if (!code) return undefined;
+    let alive = true;
+    const drop = (text) => { clearInvite(); if (opened) { navigate(""); setNote(text); } setMode("in"); setChecking(false); };
     DB.rpc("invitation_preview", { code }).then((p) => {
-      if (!p || p.status !== "pending") { setInvite({ bad: true, accepted: p?.status === "accepted" }); return; }
-      setInvite(p); setF((x) => ({ ...x, role: p.role }));
-    }).catch(() => setInvite({ bad: true }));
-  }, [code]);
-  const forget = () => { try { localStorage.removeItem("simo_invite"); } catch { /* unavailable */ } setInvite(null); navigate(""); window.location.reload(); };
+      if (!alive) return;
+      if (p?.status === "pending") { setInvite(p); setF((x) => ({ ...x, role: p.role })); setChecking(false); }
+      else if (p?.status === "accepted") drop("You've used this link before. Just sign in.");
+      else drop("This link has expired. Your student can send you a new one.");
+    }).catch(() => { if (alive) { setChecking(false); setNote("offline"); } });
+    return () => { alive = false; };
+  }, [code, opened, tries]);
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); if (errs[k]) setErrs({ ...errs, [k]: "" }); };
 
   // Signed in: get everything ready while the button says "Please wait", then move straight to the next screen
   const enter = async () => {
     const data = await safe(load);
+    markSeen();
     navigate("#/dashboard"); open(data);
   };
   // One request at a time; safe() has already shown any error
@@ -85,7 +105,7 @@ export default function Auth() {
         setErrs(found);
         if (Object.keys(found).length) return;
         const r = await safe(() => DB.signUp({ ...f, email }));
-        if (r.exists) { toast("This email already has an account. Sign in or reset your password.", true); show("in"); return; }
+        if (r.exists) { toast(invited ? `You already have an account. Sign in to add ${student}.` : "This email already has an account. Sign in or reset your password."); show("in"); return; }
         if (r.needsConfirm) { askCode("upCode"); return; }
       } else {
         try { await DB.signIn(email, f.password); }
@@ -125,14 +145,10 @@ export default function Auth() {
             <Icon name="link" size={18} />
             <div><b>{invite.student_name}</b> invited you to be their <b>{invite.role === "industry_supervisor" ? "industry-based" : "school"} supervisor</b>
               {[invite.institution, invite.company_name].filter(Boolean).length > 0 && <small>{[invite.institution, invite.company_name].filter(Boolean).join(" · ")}</small>}
-              <small>Create your account below — or sign in if you already have one. You'll be linked to {invite.student_name.split(" ")[0]} automatically.</small></div>
+              <small>{mode === "up" ? `New to SIMO? Create your account. Already have one? Sign in instead, and ${student} is added to it.` : `Sign in and ${student} is added to your students. You don't need another account.`}</small></div>
           </div>)}
-        {invite?.bad && (
-          <div className="invite-banner bad">
-            <Icon name="link" size={18} />
-            <div><b>{invite.accepted ? "This invitation has already been used." : "This invitation link isn't valid any more."}</b>
-              <small>Ask the student to send you a new link. <a href="#" onClick={(e) => { e.preventDefault(); forget(); }}>Continue without it</a></small></div>
-          </div>)}
+        {note && <p className="invite-note-line" role="status">{note === "offline"
+          ? <>We couldn't open your invitation. <button type="button" className="linkish" onClick={() => { setNote(""); setChecking(true); setTries(tries + 1); }}>Try again</button></> : note}</p>}
         {!isCode && <div className="tabs">
           <a href="#" className={mode === "in" ? "active" : ""} data-m="in" onClick={(e) => { e.preventDefault(); show("in"); }}>Sign in</a>
           <a href="#" className={mode === "up" ? "active" : ""} data-m="up" onClick={(e) => { e.preventDefault(); show("up"); }}>Create account</a>
@@ -140,7 +156,7 @@ export default function Auth() {
         <form id="authf" onSubmit={submit} noValidate={mode === "up"}>
           {mode === "up" && <>
             <label htmlFor="auth-name">Full name</label><input id="auth-name" autoComplete="name" name="full_name" required placeholder="e.g. Adaeze Nwosu" value={f.full_name} onChange={set("full_name")} {...errProps(errs, "full_name")} /><FieldError msg={errs.full_name} />
-            {!invited && <p className="small muted">This is a student account. Supervisors: open the link your student sent you.</p>}
+            {!invited && <p className="small muted">This creates a student account. Supervisors: open the link your student sent you.</p>}
           </>}
           {mode === "reset" && <p className="small muted" style={{ marginTop: 0 }}>Enter your account email. We'll send you a {CODE_LENGTH}-digit code to set a new password.</p>}
           {!isCode && <><label htmlFor="auth-email">Email</label><input id="auth-email" name="email" type="email" required autoComplete="email" value={f.email} onChange={set("email")} {...errProps(errs, "email")} /><FieldError msg={errs.email} /></>}
@@ -155,7 +171,7 @@ export default function Auth() {
             <label htmlFor="auth-code">{CODE_LENGTH}-digit code</label>
             <input id="auth-code" key={mode} className="otp" inputMode="numeric" autoComplete="one-time-code" autoFocus required value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH))} />
           </>}
-          <div style={{ marginTop: "1rem" }}><button className="btn primary block" type="submit" disabled={busy || (isCode && otp.length !== CODE_LENGTH)}>{busy ? "Please wait…" : { in: "Sign in", up: "Create account", reset: "Send code", upCode: "Confirm email", resetCode: "Continue" }[mode]}</button></div>
+          <div style={{ marginTop: "1rem" }}><button className="btn primary block" type="submit" disabled={busy || checking || (isCode && otp.length !== CODE_LENGTH)}>{busy || checking ? "Please wait…" : { in: "Sign in", up: "Create account", reset: "Send code", upCode: "Confirm email", resetCode: "Continue" }[mode]}</button></div>
           {isCode && <div className="auth-links small">
             <button type="button" className="linkish" disabled={busy || wait > 0} onClick={resend}>{wait > 0 ? `Resend code in ${wait}s` : "Resend code"}</button>
             <button type="button" className="linkish" disabled={busy} onClick={() => show(mode === "upCode" ? "up" : "reset")}>Change email</button>

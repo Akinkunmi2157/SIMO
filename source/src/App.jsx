@@ -5,6 +5,7 @@ import DB from "./lib/db";
 import { ROLE, initials } from "./lib/logic";
 import { missingSetup } from "./lib/onboarding";
 import { useRoute, navigate } from "./lib/router";
+import { clearInvite, isOffline, saveInvite, savedInvite } from "./lib/invite";
 import { useApp } from "./context";
 import Icon from "./components/Icon";
 import Auth, { SetNewPassword } from "./pages/Auth";
@@ -63,16 +64,22 @@ export default function App() {
   const route = useRoute();
   const [menu, setMenu] = useState(false);
 
-  // Invitation links (#/join/CODE): remember the code, then accept it once signed in
+  // Invitation links (#/join/CODE): remember the link, then add the student once a supervisor is signed in
+  const accepting = useRef(false);
   useEffect(() => {
-    if (route[0] === "join" && route[1]) { try { localStorage.setItem("simo_invite", route[1]); } catch { /* storage unavailable */ } }
-    if (!me) return;
-    let code = null; try { code = localStorage.getItem("simo_invite"); } catch { /* unavailable */ }
-    if (!code) return;
-    try { localStorage.removeItem("simo_invite"); } catch { /* unavailable */ }
-    DB.rpc("accept_invitation", { code }).then((r) => { toast(`You can now sign ${r.student_name}'s logbook`); refresh(); })
-      .catch((e) => toast(e.message || "Could not accept the invitation", true))
-      .finally(() => { if (route[0] === "join") navigate("#/dashboard"); });
+    const opened = route[0] === "join";
+    if (opened && route[1]) saveInvite(route[1]);
+    const code = me && savedInvite();
+    if (!code || accepting.current) return;
+    accepting.current = true;
+    DB.rpc("accept_invitation", { code }).then((r) => {
+      clearInvite();
+      if (!r.already) { toast(`${r.student_name} has been added to your students`); refresh(); }
+    }).catch((e) => {
+      if (isOffline(e)) { toast("No connection. We'll add your student when you're back online.", true); return; } // keep the link and try again next time
+      clearInvite();
+      if (opened) toast(e.message);
+    }).finally(() => { accepting.current = false; if (opened) navigate("#/dashboard"); });
   }, [me?.id, route[0], route[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const logout = async () => { await DB.signOut(); navigate(""); refresh(); };

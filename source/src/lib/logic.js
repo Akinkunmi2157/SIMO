@@ -27,7 +27,8 @@ export const findPage = (pages, kind, start) => pages.find((p) => p.kind === kin
 // The page that currently gives supervisors access to this day, if any
 export const sentPageFor = (pages, day) => pages.find((p) => p.status === "sent" && p.kind !== "month" && p.period_start <= day && day <= p.period_end);
 export const isMiva = (student) => /miva/i.test(student?.institution || "");
-export const needsMySignature = (p, role) => p.status === "sent" && !(role === "industry_supervisor" ? p.industry_signed_at : p.school_signed_at);
+// s: the page's student. One person can be the industry supervisor of one student and the school supervisor of another
+export const needsMySignature = (p, s, myId) => p.status === "sent" && ((s?.industry_supervisor_id === myId && !p.industry_signed_at) || (s?.school_supervisor_id === myId && !p.school_signed_at));
 
 // Attendance per calendar month (working days Mon–Fri within the training period, up to today)
 export function attendanceByMonth(b) {

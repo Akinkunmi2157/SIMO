@@ -31,7 +31,7 @@ function RoleRow({ role, student, invites, reload }) {
     if (!window.confirm(`Remove ${name(linked)}? They will lose access to your logbook. Pages they already signed stay signed.`)) return;
     await safe(() => DB.rpc("remove_supervisor", { which: role }), "Supervisor removed"); refresh();
   };
-  const msg = inv && `Hello, I'm ${me.full_name}. Please be ${who} on SIMO, my online SIWES logbook. Open this link to sign up, then you can sign my logbook:\n${inviteLink(inv.code)}`;
+  const msg = inv && `Hello, I'm ${me.full_name}. Please be ${who} on SIMO, my online SIWES logbook. Open this link to join. If you already use SIMO, sign in and I will be added to your students:\n${inviteLink(inv.code)}`;
   const copy = async () => {
     try { await navigator.clipboard.writeText(inviteLink(inv.code)); toast("Link copied — paste it into a message"); }
     catch { window.prompt("Copy this link:", inviteLink(inv.code)); }
@@ -74,7 +74,7 @@ export default function InviteSupervisors() {
     <div className="card invites" id="invite">
       <div className="card-h"><h3>My supervisors</h3></div>
       {["industry_supervisor", "school_supervisor"].map((r) => <RoleRow key={r} role={r} student={myStudent} invites={invites} reload={() => setN(n + 1)} />)}
-      <p className="small muted" style={{ margin: ".4rem 0 0" }}>Each link works once. Send it only to that supervisor, because whoever opens it can sign your logbook.</p>
+      <p className="small muted" style={{ margin: ".4rem 0 0" }}>Each link works once. Send it only to that supervisor, because whoever opens it can sign your logbook. If they already use SIMO, they sign in with the same account.</p>
     </div>
   );
 }

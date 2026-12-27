@@ -36,18 +36,19 @@ export function AppProvider({ children }) {
   const load = useCallback(async () => {
     const p = await DB.session();
     if (!p) return { p: null };
-    const student = p.role === "student", mine = student ? { student_id: p.id } : {};
-    const early = (table, match, order) => DB.list(table, match, order).catch(() => null); // only a head start: the page loads it again
-    const [profiles, record, logs, pages, students] = await Promise.all([
+    const student = p.role === "student", mine = { student_id: p.id };
+    const early = (work) => work.catch(() => null); // only a head start: the page loads it again
+    const [profiles, record, logs, pages, students, unsigned] = await Promise.all([
       DB.list("profiles", {}, { col: "full_name" }),
       student ? DB.get("students", p.id) : null,
-      early("log_entries", mine, { col: "entry_date" }), early("logbook_pages", mine, { col: "period_start" }),
-      student ? null : early("students"),
+      student ? early(DB.list("log_entries", mine, { col: "entry_date" })) : null,
+      student ? early(DB.list("logbook_pages", mine, { col: "period_start" })) : null,
+      student ? null : early(DB.myStudents()), student ? null : early(DB.unsignedPages()),
     ]);
-    return { p, profiles, student: student ? record || { id: p.id } : null, logbook: logs && pages && { logs, pages }, students };
+    return { p, profiles, student: student ? record || { id: p.id } : null, logbook: logs && pages && { logs, pages }, students, unsigned };
   }, []);
   const commit = useCallback((d) => {
-    cache.current = d.p ? { logbook: d.logbook, students: d.students } : {};
+    cache.current = d.p ? { logbook: d.logbook, students: d.students, unsigned: d.unsigned } : {};
     if (d.p) { setProfiles(d.profiles); setMyStudent(d.student); }
     setMe(d.p); setFailed(false);
   }, []);
@@ -80,8 +81,8 @@ export function AppProvider({ children }) {
 }
 
 // Logbook entries and pages this person may see (the database decides which).
-// Students: their own. Supervisors: only what has been sent to them.
-// Dashboards pass dashboard = true to open at once with what was last loaded, then update.
+// Students: their own. Supervisors: what that student has sent them.
+// The dashboard passes dashboard = true to open at once with what was last loaded, then update.
 export function useLogbook(sid, dashboard = false) {
   const { cache } = useApp();
   const [data, setData] = useState(() => (dashboard && cache.current.logbook) || null);
@@ -89,7 +90,7 @@ export function useLogbook(sid, dashboard = false) {
   const reload = useCallback(() => setN((x) => x + 1), []);
   useEffect(() => {
     let alive = true;
-    const match = sid ? { student_id: sid } : {};
+    const match = { student_id: sid };
     Promise.all([DB.list("log_entries", match, { col: "entry_date" }), DB.list("logbook_pages", match, { col: "period_start" })])
       .then(([logs, pages]) => { if (dashboard) cache.current.logbook = { logs, pages }; if (alive) setData({ logs, pages }); })
       .catch((e) => { console.error(e); if (alive) setData((d) => d || { logs: [], pages: [], failed: true }); });
