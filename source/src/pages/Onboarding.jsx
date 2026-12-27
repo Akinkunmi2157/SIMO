@@ -103,9 +103,10 @@ export default function Onboarding() {
     setBusy(true);
     try {
       await safe(async () => {
-        const profile = { full_name: v.full_name.trim(), phone: v.phone.trim(), signature: v.signature };
+        const profile = { full_name: v.full_name.trim(), phone: v.phone.trim() };
         if (!isStudent) Object.assign(profile, { job_title: v.job_title.trim(), organisation: v.organisation.trim(), ...(me.role === "school_supervisor" ? { institution: v.institution.trim() } : {}) });
         await DB.update("profiles", me.id, profile);
+        if (v.signature) await DB.saveSignature(me.id, v.signature);
         if (isStudent) {
           const keys = ["photo", "institution", "faculty", "department", "course", "level", "matric_no", "siwes_phase", "company_name", "company_sector",
             "company_size", "company_address", "start_date", "end_date", "products", "org_structure", "org_chart"];
@@ -148,13 +149,13 @@ export default function Onboarding() {
             <div className="ob-done-icon"><Icon name="check" size={34} strokeWidth={2.4} /></div>
             <h1>You're all set{firstName ? `, ${firstName}` : ""}!</h1>
             <p className="muted">{isStudent
-              ? "Your profile is complete. Start by logging today's work — your industry supervisor will review it."
-              : "Your profile is complete. Students assigned to you by the SIWES coordinator will appear on your dashboard."}</p>
+              ? "Your profile is complete. Next, invite your two supervisors, then fill in your first day."
+              : "Your profile is complete. Pages your student sends you will appear on your dashboard, ready to sign."}</p>
             {isStudent && (!orgFilled || !v.photo || !v.signature) && (
               <div className="ob-todo">
                 <b>Still to add for your logbook</b>
                 <ul>{!orgFilled && <li>Organization profile (products, structure and chart)</li>}{!v.photo && <li>Passport photograph</li>}{!v.signature && <li>Signature</li>}</ul>
-                <span className="muted small">You'll find them under Placement &amp; Bio-data.</span>
+                <span className="muted small">You'll find them under My details.</span>
               </div>)}
             <button className="btn primary lg" id="obEnter" onClick={enter}>Go to my dashboard <Icon name="arrow" size={16} /></button>
           </div>
@@ -206,7 +207,7 @@ export default function Onboarding() {
 
             {cur.key === "organization" && (
               <div className="ob-grid">
-                <p className="ob-note wide"><Icon name="file" size={16} /><span>These fill the <b>Organization Profile</b> and <b>Organization Structure</b> pages of your logbook. You can skip them now and add them later under Placement &amp; Bio-data.</span></p>
+                <p className="ob-note wide"><Icon name="file" size={16} /><span>These fill the <b>Organization Profile</b> and <b>Organization Structure</b> pages of your logbook. You can skip them now and add them later under My details.</span></p>
                 <Field err={E("products")} label="Products / jobs undertaken" optional hint="One per line, up to 6 — e.g. Payments API, Mobile banking app" wide><textarea name="products" value={v.products} onChange={set("products")} /></Field>
                 <Field err={E("org_structure")} label="Description of organization structure" optional wide><textarea name="org_structure" style={{ minHeight: 100 }} value={v.org_structure} onChange={set("org_structure")} placeholder="e.g. The company is headed by a Managing Director. It has four departments… I am attached to the Software Engineering unit under the Head of Technology." /></Field>
                 <Field label="Organization chart (image)" wide>
@@ -246,7 +247,7 @@ export default function Onboarding() {
                       <dt>Institution</dt><dd>{v.institution}</dd><dt>Department</dt><dd>{[v.department, v.course, v.level && `${v.level} level`].filter(Boolean).join(" · ")}</dd>
                       <dt>Matric no.</dt><dd>{v.matric_no}</dd><dt>Placement</dt><dd>{v.company_name}</dd>
                       <dt>Training period</dt><dd>{fmt(v.start_date)} – {fmt(v.end_date)} ({v.siwes_phase})</dd>
-                      <dt>Organization profile</dt><dd>{orgFilled ? "Added" : <span className="muted">Skipped — add later under Placement &amp; Bio-data</span>}</dd>
+                      <dt>Organization profile</dt><dd>{orgFilled ? "Added" : <span className="muted">Skipped — add later under My details</span>}</dd>
                       <dt>Passport photo</dt><dd>{v.photo ? "Added" : <span className="muted">Not added</span>}</dd>
                     </>}
                     <dt>Signature</dt><dd>{v.signature ? "Added" : <span className="muted">Not added — draw it above, or add it later</span>}</dd>

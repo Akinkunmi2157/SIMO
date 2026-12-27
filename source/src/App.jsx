@@ -1,4 +1,4 @@
-// Root component: sign-in, account setup, then the role's pages inside the app shell
+// Root component: sign-in, account setup, then the student's or supervisor's pages
 import { useEffect, useRef, useState } from "react";
 import cfg from "./config";
 import DB from "./lib/db";
@@ -9,42 +9,29 @@ import { useApp } from "./context";
 import Icon from "./components/Icon";
 import Auth, { SetNewPassword } from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
-import { StudentDashboard, Logbook, Reports, Placement } from "./pages/Student";
-import Messages from "./pages/Messages";
-import { useChat } from "./chat";
-import { SupervisorDashboard } from "./pages/Supervisor";
-import StudentDetail from "./pages/StudentDetail";
-import { AdminOverview, AssignSupervisors, Users } from "./pages/Admin";
+import StudentDashboard from "./pages/StudentDashboard";
+import Logbook from "./pages/Logbook";
+import Details from "./pages/Details";
+import PrintLogbook from "./pages/PrintLogbook";
+import { SupervisorDashboard, StudentPages } from "./pages/Supervisor";
 import Account from "./pages/Account";
-import TrainingReport from "./pages/TrainingReport";
 
+const SUPERVISOR = [["dashboard", "Dashboard", "home"], ["account", "My profile", "user"]];
 const NAV = {
-  student: [["dashboard", "Dashboard", "home"], ["logbook", "Daily Logbook", "book"], ["reports", "Weekly & Monthly Reports", "file"],
-    ["messages", "Messages", "chat"], ["placement", "Placement & Bio-data", "id"], ["report", "Training Report", "print"]],
-  industry_supervisor: [["dashboard", "My Students", "users"], ["messages", "Messages", "chat"], ["account", "My Profile", "user"]],
-  school_supervisor: [["dashboard", "My Students", "users"], ["messages", "Messages", "chat"], ["account", "My Profile", "user"]],
-  admin: [["dashboard", "Overview", "chart"], ["messages", "Messages", "chat"], ["assign", "Assign Supervisors", "link"], ["users", "Users", "users"], ["account", "My Profile", "user"]],
+  student: [["dashboard", "Dashboard", "home"], ["logbook", "My logbook", "book"], ["details", "My details", "id"], ["print", "Print logbook", "print"]],
+  industry_supervisor: SUPERVISOR,
+  school_supervisor: SUPERVISOR,
 };
 
-function Page({ route }) {
+function Page({ route: [page, id] }) {
   const { me } = useApp();
-  const [page, a1, a2] = route;
-  if (page === "messages") return <Messages sid={a1} />;
   if (me.role === "student") {
-    const P = { dashboard: StudentDashboard, logbook: Logbook, reports: Reports, placement: Placement }[page];
-    if (page === "report") return <TrainingReport sid={me.id} />;
-    return P ? <P /> : <StudentDashboard />;
+    const P = { logbook: Logbook, details: Details, print: PrintLogbook }[page] || StudentDashboard;
+    return <P />;
   }
-  if (page === "student" && a1) return <StudentDetail key={a1} sid={a1} tab={a2 || "logbook"} />;
-  if (page === "account") return <Account />;
-  if (me.role === "admin") {
-    if (page === "assign") return <AssignSupervisors />;
-    if (page === "users") return <Users />;
-    return <AdminOverview />;
-  }
-  return <SupervisorDashboard />;
+  if (page === "student" && id) return <StudentPages key={id} sid={id} />;
+  return page === "account" ? <Account /> : <SupervisorDashboard />;
 }
-
 
 function UserCard({ me, photo, onSignOut }) {
   const [open, setOpen] = useState(false);
@@ -59,7 +46,7 @@ function UserCard({ me, photo, onSignOut }) {
       {open && (
         <div className="usermenu">
           <div className="usermenu-email">{me.email}</div>
-          <a href={me.role === "student" ? "#/placement" : "#/account"} onClick={() => setOpen(false)}><Icon name="user" size={16} /> {me.role === "student" ? "Placement & profile" : "My profile"}</a>
+          <a href={me.role === "student" ? "#/details" : "#/account"} onClick={() => setOpen(false)}><Icon name="user" size={16} /> {me.role === "student" ? "My details" : "My profile"}</a>
           <button type="button" id="logout" onClick={onSignOut}><Icon name="logout" size={16} /> Sign out</button>
         </div>)}
       <button type="button" className="usercard-btn" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -72,8 +59,7 @@ function UserCard({ me, photo, onSignOut }) {
 }
 
 export default function App() {
-  const { me, myStudent, refresh, studentInst, recovery, toast } = useApp();
-  const chat = useChat();
+  const { me, failed, myStudent, refresh, recovery, toast } = useApp();
   const route = useRoute();
   const [menu, setMenu] = useState(false);
 
@@ -84,46 +70,34 @@ export default function App() {
     let code = null; try { code = localStorage.getItem("simo_invite"); } catch { /* unavailable */ }
     if (!code) return;
     try { localStorage.removeItem("simo_invite"); } catch { /* unavailable */ }
-    DB.rpc("accept_invitation", { code }).then((r) => {
-      toast(`You're now linked to ${r.student_name} as their supervisor`);
-      refresh(); chat.reload();
-      navigate(`#/student/${r.student_id}`);
-    }).catch((e) => { toast(e.message || "Could not accept the invitation", true); if (route[0] === "join") navigate("#/dashboard"); });
+    DB.rpc("accept_invitation", { code }).then((r) => { toast(`You can now sign ${r.student_name}'s logbook`); refresh(); })
+      .catch((e) => toast(e.message || "Could not accept the invitation", true))
+      .finally(() => { if (route[0] === "join") navigate("#/dashboard"); });
   }, [me?.id, route[0], route[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (me === undefined) return <div className="boot"><div className="logo-mark">S</div>Loading {cfg.APP_NAME}…</div>;
+  const logout = async () => { await DB.signOut(); navigate(""); refresh(); };
+
+  if (me === undefined) return failed
+    ? <div className="boot"><div className="logo-mark">S</div><p>We couldn't connect. Check your internet and try again.</p><button className="btn primary" onClick={refresh}>Try again</button></div>
+    : <div className="boot"><div className="logo-mark">S</div>Loading {cfg.APP_NAME}…</div>;
   if (recovery) return <SetNewPassword />;
   if (!me) return <Auth />;
+  if (!NAV[me.role]) return <div className="boot"><p>This account isn't a student or supervisor account, so there is nothing to show here.</p><button className="btn" onClick={logout}>Sign out</button></div>;
   if (missingSetup(me, myStudent).length) return <Onboarding />;
 
-  const active = route[0] === "student" ? "dashboard" : route[0];
-  const logout = async () => { await DB.signOut(); navigate(""); refresh(); };
-  const reset = (e) => { e.preventDefault(); if (window.confirm("Reset all demo data to the original sample?")) { DB.reset(); navigate(""); refresh(); } };
-  const where = [studentInst || (me.role === "school_supervisor" ? me.institution : me.role === "industry_supervisor" ? me.organisation : "") || cfg.INSTITUTION_NAME].filter(Boolean)[0];
-
+  const active = route[0] === "student" ? "dashboard" : NAV[me.role].some(([k]) => k === route[0]) ? route[0] : "dashboard";
   return (
     <div className="shell enter">
       <aside className={`side ${menu ? "open" : ""}`} id="side">
-        <div className="logo"><div className="logo-mark">S</div><div><b>{cfg.APP_NAME}</b><span>SIWES Training Monitoring</span></div></div>
-        <div className="nav-label">Menu</div>
+        <div className="logo"><div className="logo-mark">S</div><div><b>{cfg.APP_NAME}</b><span>SIWES logbook</span></div></div>
         <nav className="nav" onClick={() => setMenu(false)}>
-          {NAV[me.role].map(([k, l, ic]) => (
-            <a key={k} href={`#/${k}`} className={k === active ? "active" : ""}><Icon name={ic} size={18} /><span>{l}</span>
-              {k === "messages" && chat.totalUnread > 0 && <span className="nav-badge" id="navUnread">{chat.totalUnread}</span>}</a>))}
+          {NAV[me.role].map(([k, l, ic]) => <a key={k} href={`#/${k}`} className={k === active ? "active" : ""} aria-current={k === active ? "page" : undefined}><Icon name={ic} size={18} /><span>{l}</span></a>)}
         </nav>
-        <div className="side-foot">
-          {DB.mode === "demo" && <div className="demo-note"><span className="badge-demo">Demo mode</span><a href="#" onClick={reset}>Reset data</a></div>}
-          <UserCard me={me} photo={myStudent?.photo} onSignOut={logout} />
-        </div>
+        <div className="side-foot"><UserCard me={me} photo={myStudent?.photo} onSignOut={logout} /></div>
       </aside>
       {menu && <div className="side-scrim" onClick={() => setMenu(false)} />}
       <main className="main">
-        <div className="topbar">
-          <button className="btn sm menu-btn" onClick={() => setMenu(!menu)} aria-label="Menu"><Icon name="menu" size={18} /></button>
-          {where && <span className="where"><Icon name={me.role === "industry_supervisor" ? "building" : "school"} size={15} /> {where}</span>}
-          <div className="spacer" />
-          <span className="today"><Icon name="calendar" size={15} /> {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
-        </div>
+        <div className="topbar mobile-only"><button className="btn sm menu-btn" onClick={() => setMenu(!menu)} aria-label="Menu"><Icon name="menu" size={18} /></button><b>{cfg.APP_NAME}</b></div>
         <div id="main"><Page route={route} /></div>
       </main>
     </div>

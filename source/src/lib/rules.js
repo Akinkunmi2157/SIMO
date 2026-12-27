@@ -42,43 +42,4 @@ export const supervisorOrg = (v, role) => V.check(role === "school_supervisor"
   ? { institution: () => V.institution(v.institution, KNOWN), organisation: () => V.orgName(v.organisation, "Faculty / department") }
   : { organisation: () => V.orgName(v.organisation, "Company / organization name") });
 
-// ---------- logbook, reports, reviews ----------
-export const logEntry = (v) => v.absent
-  ? V.check({ activities: () => V.text(v.activities, { label: "Reason for absence", minWords: 3, minChars: 12, sentence: true }) })
-  : V.check({
-    activities: () => V.text(v.activities, { label: "Activities", minWords: 8, minChars: 40, sentence: true }),
-    skills: () => blank(v.skills) ? "" : V.text(v.skills, { label: "Skills / tools" }),
-    hours: () => { const n = Number(v.hours); return blank(v.hours) ? "" : (!(n >= 1 && n <= 16) ? "Hours must be between 1 and 16." : ""); },
-  });
-
-export const report = (v) => V.check({
-  ...(v.type === "weekly" ? {
-    dept_section: () => V.orgName(v.dept_section, "Department / section"),
-    project: () => V.text(v.project, { label: "Job / project", minChars: 3 }),
-  } : {}),
-  summary: () => V.text(v.summary, { label: "Summary", minWords: v.type === "monthly" ? 50 : 25, minChars: v.type === "monthly" ? 250 : 120, sentence: true }),
-  challenges: () => blank(v.challenges) ? "" : V.text(v.challenges, { label: "Challenges", minWords: 4, sentence: true }),
-  lessons: () => blank(v.lessons) ? "" : V.text(v.lessons, { label: "Lessons learnt", minWords: 4, sentence: true }),
-});
-
-// A review comment: required (4+ words) when rejecting / asking for revision, optional otherwise
-export const reviewComment = (text, act) => {
-  const needs = act === "rejected" || act === "needs_revision" || act === "comment" || act === "industry_comment";
-  if (!needs && blank(text)) return "";
-  return V.text(text, { label: "Comment", minWords: needs ? 4 : 2, minChars: 12, sentence: true });
-};
-
-export const message = (text) => V.chatMessage(text);
-
-export const evaluation = (v) => V.check({
-  remarks: () => V.text(v.remarks, { label: "Remarks", minWords: 10, minChars: 50, sentence: true }),
-  overall_comment: () => blank(v.overall_comment) ? "" : V.text(v.overall_comment, { label: "Overall comment", minWords: 5, sentence: true }),
-});
-
-export const committee = (text) => {
-  const ls = String(text || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
-  for (const l of ls) { const e = V.personName(l, `"${l}"`); if (e) return `Committee members: ${e}`; }
-  return "";
-};
-
 export { V };

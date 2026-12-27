@@ -1,11 +1,8 @@
 // Reusable UI pieces
 import { useEffect, useRef, useState } from "react";
-import * as R from "../lib/rules";
 import { useApp } from "../context";
-import DB from "../lib/db";
-import { STATUS, ROLE, SCORE_ROWS, W, fmt, fmtDay, fmtTime, periodLabel, readImage } from "../lib/logic";
+import { readImage } from "../lib/logic";
 import Icon from "./Icon";
-import ChatThread from "./Chat";
 
 export function PageHeader({ title, subtitle, actions, eyebrow }) {
   return (
@@ -49,79 +46,21 @@ export function PasswordInput({ className = "", ...props }) {
   );
 }
 
-export const Pill = ({ s }) => <span className={`pill ${s}`}>{STATUS[s] || s}</span>;
-export const Text = ({ children, as: Tag = "span", ...rest }) => <Tag className="pre" {...rest}>{children}</Tag>;
-
 export function Loading() {
   return <div className="muted">Loading…</div>;
 }
 
-export function Modal({ onClose, children }) {
+export function Modal({ onClose, label, children }) {
+  useEffect(() => {
+    const esc = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
   return (
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal">{children}</div>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={label}>{children}</div>
     </div>
   );
-}
-
-export function ProgressCards({ st }) {
-  return (
-    <div className="grid g4">
-      <StatCard icon="calendar" label="Training week" value={st.weekNow} of={st.totalWeeks} pct={st.timePct} sub={`${st.timePct || 0}% of the training period`} />
-      <StatCard icon="check" label="Attendance" value={st.present} of={st.expected} pct={st.attendance} sub={`${st.attendance}% present · ${st.absent} absent`} tone="blue" />
-      <StatCard icon="book" label="Log entries approved" value={st.approved} sub={`${st.pending} pending · ${st.rejected} rejected`} tone="amber" />
-      <StatCard icon="clock" label="Hours recorded" value={st.hours} sub={st.logged ? `≈ ${Math.round(st.hours / Math.max(1, st.logged - st.absent))} hrs per day` : "No entries yet"} tone="violet" />
-    </div>
-  );
-}
-
-export function LogEntry({ l, actions }) {
-  const { name } = useApp();
-  return (
-    <div className="entry">
-      <div className="meta">
-        <b style={{ color: "var(--ink)" }}>{fmtDay(l.entry_date)}</b>
-        {l.absent ? <span className="pill rejected">Absent</span> : <span>{l.hours} hrs</span>}
-        <Pill s={l.status} /><span className="spacer" />{actions}
-      </div>
-      <p>{l.absent && <b>Reason: </b>}<Text>{l.activities}</Text></p>
-      {l.skills && <div className="small"><b>Skills:</b> {l.skills}</div>}
-      {l.tools && <div className="small"><b>Tools/equipment:</b> {l.tools}</div>}
-      {l.supervisor_comment && <div className={`feedback ${l.status === "rejected" ? "bad" : ""}`}><b>{name(l.reviewed_by)}:</b> <Text>{l.supervisor_comment}</Text></div>}
-    </div>
-  );
-}
-
-export function ReportItem({ r, actions }) {
-  const { name } = useApp();
-  return (
-    <div className="entry">
-      <div className="meta"><b style={{ color: "var(--ink)" }}>{periodLabel(r)}</b><span>{fmt(r.period_start)} – {fmt(r.period_end)}</span><Pill s={r.status} /><span className="spacer" />{actions}</div>
-      {(r.dept_section || r.project) && <div className="small">{r.dept_section && <><b>Dept/Section:</b> {r.dept_section} </>}{r.project && <> · <b>Project/Job:</b> {r.project}</>}</div>}
-      <p><b>{r.type === "weekly" ? "General description of work/achievement during week" : "Monthly summary of activities"}:</b><br /><Text>{r.summary}</Text></p>
-      {r.challenges && <p><b>Challenges:</b><br /><Text>{r.challenges}</Text></p>}
-      {r.lessons && <p><b>Lessons learnt:</b><br /><Text>{r.lessons}</Text></p>}
-      {r.reviewer_comment && <div className={`feedback ${r.status === "needs_revision" ? "bad" : ""}`}><b>{name(r.reviewed_by)}{r.type === "monthly" ? " (supervising officer)" : ""}:</b> <Text>{r.reviewer_comment}</Text></div>}
-      {r.industry_comment && <div className="feedback"><b>{name(r.industry_comment_by)} (additional comment, industry-based supervisor):</b> <Text>{r.industry_comment}</Text></div>}
-    </div>
-  );
-}
-
-export function ScoreTable({ sc }) {
-  return (
-    <>
-      <table className="t"><tbody>
-        {SCORE_ROWS.map(([k, l]) => <tr key={k}><td>{l}</td><td className="right">{sc.marks[k]} / {W[k]}</td></tr>)}
-        <tr><td><b>Total score</b></td><td className="right"><b>{sc.final} · {sc.grade}</b></td></tr>
-      </tbody></table>
-      {!sc.complete && <p className="small muted">Provisional until both supervisors' evaluations and the end-of-training report score are in.</p>}
-    </>
-  );
-}
-
-// Messages between a student and both supervisors (live chat)
-export function Thread({ b }) {
-  return <div className="card chat-card"><ChatThread sid={b.student.id} height="62vh" /></div>;
 }
 
 // Rejects a dot or a tiny scribble: the signature must have enough ink and width
@@ -149,7 +88,7 @@ export function SignaturePad({ current, onSave }) {
       <div className="row">
         <button type="button" className="btn sm" onClick={() => { ctx().clearRect(0, 0, 460, 130); setDirty(false); }}>Clear</button>
         <label className="btn sm" style={{ margin: 0, fontWeight: 400 }}>Upload image
-          <input type="file" accept="image/*" hidden onChange={async (e) => onSave(await safe(() => readImage(e.target.files[0], 500, "image/png")))} /></label>
+          <input type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files[0]; if (file) onSave(await safe(() => readImage(file, 500, "image/png"))); }} /></label>
         <button type="button" className="btn sm primary" id="sigSave" onClick={() => { const m = !dirty ? "Draw your signature first" : inkCheck(c.current); if (m) return toast(m, true); onSave(c.current.toDataURL("image/png")); }}>Save signature</button>
         {current ? <><span className="small muted">Current:</span><img src={current} alt="signature" style={{ height: 36, borderBottom: "1px solid #ccc" }} /></> : <span className="small muted">No signature saved yet.</span>}
       </div>
