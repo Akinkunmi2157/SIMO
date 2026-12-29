@@ -5,7 +5,7 @@
 //  Pages that are filled in by hand at the end (evaluation, scoring) are printed blank.
 // =====================================================================
 import cfg from "../config";
-import { DAY_NAMES, addDays, attendanceByMonth, findPage, fmt, iso, monthName, today, weekDays, weekMonday, weekOf } from "../lib/logic";
+import { DAY_NAMES, addDays, attendanceByMonth, covers, findPage, fmt, iso, monthName, today, weekDays, weekMonday, weekOf } from "../lib/logic";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const CRITERIA = ["Attendance", "Punctuality", "Work Output", "Quality of Work", "Technical Knowledge of Job", "Attitude", "Discipline", "Co-operation", "Dependability", "Initiative & Earnestness"].map((l) => [l, l]);
@@ -143,9 +143,9 @@ export default function LogbookTemplate({ b, miva, workDays }) {
     g.weeks.forEach(({ w, ws, we }) => {
       const wk = sent("week", iso(ws)), notes = findPage(b.pages, "week", iso(ws));
       const dates = weekDays(ws, b.logs, workDays).map((i) => [DAY_NAMES[i], iso(addDays(ws, i))]);
-      const dayPages = dates.map(([, d]) => sent("day", d)).filter(Boolean);
+      const dayPages = dates.filter(([, d]) => !(wk && covers(wk, d))).map(([, d]) => sent("day", d)).filter(Boolean);
       // Signed daily: the week carries each supervisor's comments, and each day shows its own signatures
-      const comments = (k) => (wk ? wk[k] : dayPages.filter((x) => x[k]).map((x) => `${fmt(x.period_start, { weekday: "short" })}: ${x[k]}`).join("\n"));
+      const comments = (k) => [wk?.[k], ...dayPages.filter((x) => x[k]).map((x) => `${fmt(x.period_start, { weekday: "short" })}: ${x[k]}`)].filter(Boolean).join("\n");
       const daily = !wk && dayPages.length > 0;
       pages.push(
         <Sheet miva={miva} key={`w${w}`} n={n++} cls="weekly">
@@ -154,12 +154,13 @@ export default function LogbookTemplate({ b, miva, workDays }) {
           <table className="wk">
             <thead><tr><th style={{ width: "25%" }}>DAY/DATE</th><th>DESCRIPTION OF WORK DONE</th></tr></thead>
             <tbody>{dates.map(([dn, d]) => {
-              const l = b.logs.find((x) => x.entry_date === d), dp = !wk && sent("day", d), inPeriod = d >= s.start_date && d <= s.end_date;
+              const l = b.logs.find((x) => x.entry_date === d), inWeek = wk && covers(wk, d), dp = !inWeek && sent("day", d), inPeriod = d >= s.start_date && d <= s.end_date;
               return (
                 <tr key={dn}>
                   <td className="day"><b>{dn}</b>{inPeriod && <div className="dd">{fmt(d, { day: "2-digit", month: "2-digit", year: "numeric" })}</div>}</td>
                   <td className="desc"><span className="pre">{l && (l.absent ? <><b>ABSENT</b> — {l.activities}</> : l.activities)}</span>
-                    {dp && (dp.industry_signed_at || dp.school_signed_at) && <div className="daysig">{dp.industry_signed_at && <span>Industry: <Sig image={dp.industry_signature} at={dp.industry_signed_at} /></span>}{dp.school_signed_at && <span>School: <Sig image={dp.school_signature} at={dp.school_signed_at} /></span>}</div>}</td>
+                    {dp && (dp.industry_signed_at || dp.school_signed_at) && <div className="daysig">{dp.industry_signed_at && <span>Industry: <Sig image={dp.industry_signature} at={dp.industry_signed_at} /></span>}{dp.school_signed_at && <span>School: <Sig image={dp.school_signature} at={dp.school_signed_at} /></span>}</div>}
+                    {wk && l && !inWeek && !(dp && (dp.industry_signed_at || dp.school_signed_at)) && <div className="daysig">Written after this week was signed. Not signed yet.</div>}</td>
                 </tr>);
             })}</tbody>
           </table>

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import DB from "../lib/db";
 import { useApp, useLogbook } from "../context";
-import { DAY_NAMES, addDays, findPage, fmt, fmtDay, fullySigned, isMiva, iso, monthName, monthStart, sentPageFor, today, weekMonday, weekOf } from "../lib/logic";
+import { DAY_NAMES, addDays, covers, findPage, fmt, fmtDay, fullySigned, isMiva, iso, monthName, monthStart, sentPageFor, today, weekMonday, weekOf } from "../lib/logic";
 import Icon from "../components/Icon";
 import Signers, { PageStatus } from "../components/Signers";
 import { Empty, Loading, Modal, PageHeader } from "../components/ui";
@@ -35,7 +35,7 @@ function EntryModal({ day, entry, onClose, onSaved }) {
 }
 
 // Give access / take back, plus who has signed
-function Access({ kind, start, page, canSend, before, label, reload }) {
+function Access({ kind, start, page, canSend, before, label, warn = "", reload }) {
   const { myStudent: s, name, safe } = useApp();
   const [busy, setBusy] = useState(false);
   const people = [s.industry_supervisor_id, s.school_supervisor_id].filter(Boolean).map(name);
@@ -46,7 +46,7 @@ function Access({ kind, start, page, canSend, before, label, reload }) {
       {!page.industry_signed_at && !page.school_signed_at && <button className="btn sm" disabled={busy} onClick={() => run(() => DB.rpc("take_back_page", { page_id: page.id }), "Taken back. You can edit it again.")}>Take back to edit</button>}
     </div>);
   const send = () => {
-    if (people.length && !window.confirm(`Give ${people.join(" and ")} access to ${label}? You won't be able to edit it unless you take it back before anyone signs.`)) return;
+    if (people.length && !window.confirm(`Give ${people.join(" and ")} access to ${label}? ${warn}You won't be able to edit it unless you take it back before anyone signs.`)) return;
     run(async () => { if (before) await before(); await DB.rpc("send_page", { kind, period_start: start }); }, "Sent. Your supervisors can now sign it.");
   };
   return (
@@ -64,6 +64,7 @@ function Week({ w, b, reload, daily, open, onEdit }) {
   const [dirty, setDirty] = useState(false);
   const logs = b.logs.filter((l) => l.entry_date >= start && l.entry_date <= end);
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => iso(addDays(mon, i))).filter((d, i) => d >= s.start_date && d <= s.end_date && (i < 6 || logs.some((l) => l.entry_date === d)));
+  const blank = days.slice(0, 5).some((d) => !logs.some((l) => l.entry_date === d));
   const save = async () => { await DB.rpc("save_page", { kind: "week", period_start: start, ...v }); setDirty(false); };
   const set = (k) => (e) => { setV({ ...v, [k]: e.target.value }); setDirty(true); };
   const dayPages = days.map((d) => findPage(b.pages, "day", d)).filter((p) => p?.status === "sent");
@@ -73,13 +74,13 @@ function Week({ w, b, reload, daily, open, onEdit }) {
         {page && page.status !== "draft" ? <PageStatus p={page} /> : dayPages.length ? <span className="pill pending">{dayPages.filter(fullySigned).length} of {dayPages.length} days signed</span> : <PageStatus />}</summary>
       <div className="days">
         {days.map((d) => {
-          const l = logs.find((x) => x.entry_date === d), dp = findPage(b.pages, "day", d), locked = sentPageFor(b.pages, d);
+          const l = logs.find((x) => x.entry_date === d), dp = findPage(b.pages, "day", d), locked = sentPageFor(b.pages, d), inWeek = sent && covers(page, d);
           return (
             <div key={d} className="day">
               <div className="day-name"><b>{DAY_NAMES[(new Date(d + "T12:00").getDay() + 6) % 7].toLowerCase()}</b><small>{fmt(d, { day: "numeric", month: "short" })}</small></div>
               <div className="day-text">
                 {l ? <span className="pre">{l.absent && <b>Absent: </b>}{l.activities}</span> : <span className="muted">{d > now ? "Not yet" : "Nothing written"}</span>}
-                {((daily && l) || dp?.status === "sent" || dp?.status === "returned") && !sent && <Access kind="day" start={d} page={dp} canSend={!!l} label={fmtDay(d)} reload={reload} />}
+                {!inWeek && ((l && (daily || sent)) || dp?.status === "sent" || dp?.status === "returned") && <Access kind="day" start={d} page={dp} canSend={!!l} label={fmtDay(d)} reload={reload} />}
               </div>
               {!locked && d <= now && <button className={`btn sm ${l ? "" : "primary"}`} onClick={() => onEdit(d, l)} aria-label={`${l ? "Edit" : "Write"} ${fmtDay(d)}`}>{l ? "Edit" : "Write"}</button>}
               {locked && <span className="lock" title="Your supervisors have this day"><Icon name="lock" size={15} /></span>}
@@ -94,7 +95,8 @@ function Week({ w, b, reload, daily, open, onEdit }) {
             <div><label htmlFor={`pro${w}`}>Project / job for the week</label><input id={`pro${w}`} value={v.project} onChange={set("project")} /></div></div>
           {dirty && <button className="btn sm" style={{ marginTop: ".7rem" }} onClick={async () => { await safe(save, "Saved"); reload(); }}>Save week notes</button>}</>}
       </div>
-      {(!daily || sent || page?.status === "returned") && <Access kind="week" start={start} page={page} canSend={logs.length > 0} before={dirty ? save : null} label={`week ${w}`} reload={reload} />}
+      {(!daily || sent || page?.status === "returned") && <Access kind="week" start={start} page={page} canSend={logs.length > 0} before={dirty ? save : null} label={`week ${w}`} warn={blank ? `Only the ${logs.length} day${logs.length === 1 ? "" : "s"} you have written will be sent. You can still write the other days and send each one after. ` : ""} reload={reload} />}
+      {!daily && !sent && logs.length > 0 && now < iso(addDays(mon, 4)) && <p className="small muted" style={{ margin: ".5rem 0 0" }}>This week isn't over yet. It's best to send it once, after your last working day.</p>}
     </details>
   );
 }
@@ -132,7 +134,7 @@ export default function Logbook() {
       <div className="row logbar">
         {isMiva(s) && <div className="seg" role="group" aria-label="Section"><button className={tab === "weeks" ? "on" : ""} aria-pressed={tab === "weeks"} onClick={() => setTab("weeks")}>Days and weeks</button><button className={tab === "months" ? "on" : ""} aria-pressed={tab === "months"} onClick={() => setTab("months")}>Monthly summary</button></div>}
         <span className="spacer" />
-        {tab === "weeks" && <><span className="small muted">Supervisors sign</span><div className="seg" role="group" aria-label="Supervisors sign"><button className={daily ? "on" : ""} aria-pressed={daily} onClick={() => mode("daily")}>Daily</button><button className={daily ? "" : "on"} aria-pressed={!daily} onClick={() => mode("weekly")}>Weekly</button></div></>}
+        {tab === "weeks" && <span className="signmode"><span className="small muted">Supervisors sign</span><div className="seg" role="group" aria-label="Supervisors sign"><button className={daily ? "on" : ""} aria-pressed={daily} onClick={() => mode("daily")}>Daily</button><button className={daily ? "" : "on"} aria-pressed={!daily} onClick={() => mode("weekly")}>Weekly</button></div></span>}
       </div>
       <div className="stack">
         {tab === "months" && isMiva(s) ? months.map((m, i) => <Month key={m} start={m} b={b} reload={reload} open={i === 0} />)

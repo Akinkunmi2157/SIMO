@@ -93,6 +93,15 @@ function SupabaseDB() {
         .select("id,student_id,kind,period_start,period_end,status,sent_at,industry_signed_at,school_signed_at")
         .eq("status", "sent").or("industry_signed_at.is.null,school_signed_at.is.null").order("sent_at", { ascending: false }));
     },
+    // to: "all" or a list of student ids. The server checks they are this supervisor's students
+    async messageStudents(to, message) {
+      const { data } = await sb.auth.getSession();
+      const r = await fetch("/api/message", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token || ""}` }, body: JSON.stringify({ to, message }) })
+        .catch(() => { throw new Error("No connection. Check your internet and try again."); });
+      const out = await r.json().catch(() => null);
+      if (!r.ok || !out) throw new Error(out?.error || "The message couldn't be sent. Please try again.");
+      return out;
+    },
     async get(table, id) { return chk(await sb.from(table).select("*").eq("id", id).maybeSingle()); },
     async insert(table, row) { return chk(await sb.from(table).insert(row).select().single()); },
     async update(table, id, patch) { return chk(await sb.from(table).update(patch).eq("id", id).select().single()); },

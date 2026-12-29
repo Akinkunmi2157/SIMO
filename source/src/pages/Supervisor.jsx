@@ -2,8 +2,9 @@
 import { useEffect, useMemo, useState } from "react";
 import DB from "../lib/db";
 import { useApp, useLogbook } from "../context";
-import { fmt, fmtDay, needsMySignature, pageTitle } from "../lib/logic";
+import { covers, fmt, fmtDay, needsMySignature, pageTitle } from "../lib/logic";
 import Icon from "../components/Icon";
+import MessageStudents from "../components/MessageStudents";
 import Signers, { PageStatus } from "../components/Signers";
 import { Empty, Loading, Modal, PageHeader, SignaturePad } from "../components/ui";
 
@@ -38,6 +39,7 @@ export function SupervisorDashboard() {
   const { me } = useApp();
   const students = useStudents(), pages = useUnsigned();
   const [find, setFind] = useState("");
+  const [writing, setWriting] = useState(false);
   if (!pages || !students) return <Loading />;
   const rows = students.map((s) => ({ s, todo: pages.filter((p) => p.student_id === s.id && needsMySignature(p, s, me.id)) }));
   const waiting = rows.filter((r) => r.todo.length), total = waiting.reduce((n, r) => n + r.todo.length, 0);
@@ -46,7 +48,9 @@ export function SupervisorDashboard() {
   const titles = (r) => r.todo.slice(0, 3).map((p) => pageTitle(p, r.s)).join(", ") + (r.todo.length > 3 ? ` and ${r.todo.length - 3} more` : "");
   return (
     <>
-      <PageHeader title={`Hello, ${me.full_name}`} subtitle={total ? `${total} page${total === 1 ? "" : "s"} waiting for your signature` : "Nothing is waiting for your signature"} />
+      <PageHeader title={`Hello, ${me.full_name}`} subtitle={total ? `${total} page${total === 1 ? "" : "s"} waiting for your signature` : "Nothing is waiting for your signature"}
+        actions={students.length > 0 && <button className="btn" onClick={() => setWriting(true)}><Icon name="send" size={15} /> Message students</button>} />
+      {writing && <MessageStudents students={students} onClose={() => setWriting(false)} />}
       <div className="stack">
         <div className="card"><div className="card-h"><h3>To sign</h3></div>
           {waiting.length ? waiting.map((r) => (
@@ -108,6 +112,7 @@ export function StudentPages({ sid }) {
   const [b, reload] = useLogbook(sid);
   const students = useStudents();
   const [act, setAct] = useState(null);
+  const [writing, setWriting] = useState(false);
   if (!b || !students) return <Loading />;
   const s = students.find((x) => x.id === sid);
   if (!s) return <Empty icon="users" title="This student isn't linked to you"><a href="#/dashboard">Back to dashboard</a></Empty>;
@@ -118,10 +123,12 @@ export function StudentPages({ sid }) {
   return (
     <>
       <a href="#/dashboard" className="small">← Dashboard</a>
-      <PageHeader title={s.name} subtitle={[s.matric_no, s.institution, s.company_name].filter(Boolean).join(" · ")} />
+      <PageHeader title={s.name} subtitle={[s.matric_no, s.institution, s.company_name].filter(Boolean).join(" · ")}
+        actions={<button className="btn" onClick={() => setWriting(true)}><Icon name="send" size={15} /> Message {s.name.split(" ")[0]}</button>} />
+      {writing && <MessageStudents students={students} first={s} onClose={() => setWriting(false)} />}
       <div className="stack">
         {pages.length ? pages.map((p) => {
-          const logs = p.kind === "month" ? [] : b.logs.filter((l) => l.entry_date >= p.period_start && l.entry_date <= p.period_end);
+          const logs = p.kind === "month" ? [] : b.logs.filter((l) => covers(p, l.entry_date));
           const title = pageTitle(p, s);
           return (
             <section key={p.id} className="card signpage" aria-label={title}>

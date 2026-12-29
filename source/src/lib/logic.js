@@ -25,7 +25,9 @@ export const pageTitle = (p, student) => (p.kind === "day" ? fmtDay(p.period_sta
 export const fullySigned = (p) => Boolean(p?.industry_signed_at && p?.school_signed_at);
 export const findPage = (pages, kind, start) => pages.find((p) => p.kind === kind && p.period_start === start);
 // The page that currently gives supervisors access to this day, if any
-export const sentPageFor = (pages, day) => pages.find((p) => p.status === "sent" && p.kind !== "month" && p.period_start <= day && day <= p.period_end);
+export const sentPageFor = (pages, day) => pages.find((p) => p.status === "sent" && covers(p, day));
+// A sent week covers only the days that were written when it was sent. Days written later are sent one by one
+export const covers = (p, day) => (p.kind === "day" ? p.period_start === day : p.kind === "week" && (p.days ? p.days.includes(day) : p.period_start <= day && day <= p.period_end));
 export const isMiva = (student) => /miva/i.test(student?.institution || "");
 // s: the page's student. One person can be the industry supervisor of one student and the school supervisor of another
 export const needsMySignature = (p, s, myId) => p.status === "sent" && ((s?.industry_supervisor_id === myId && !p.industry_signed_at) || (s?.school_supervisor_id === myId && !p.school_signed_at));
