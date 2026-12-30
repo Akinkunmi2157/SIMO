@@ -143,12 +143,12 @@ export default function Auth() {
         {invited && (
           <div className="invite-banner" id="inviteBanner">
             <Icon name="link" size={18} />
-            <div><b>{invite.student_name}</b> invited you to be their <b>{invite.role === "industry_supervisor" ? "industry-based" : "school"} supervisor</b>
+            <div><b>{invite.student_name}</b> sent you this link so you can view and sign their SIWES logbook as their <b>{invite.role === "industry_supervisor" ? "industry-based" : "school"} supervisor</b>
               {[invite.institution, invite.company_name].filter(Boolean).length > 0 && <small>{[invite.institution, invite.company_name].filter(Boolean).join(" · ")}</small>}
               <small>{mode === "up" ? `New to SIMO? Create your account. Already have one? Sign in instead, and ${student} is added to it.` : `Sign in and ${student} is added to your students. You don't need another account.`}</small></div>
           </div>)}
         {note && <p className="invite-note-line" role="status">{note === "offline"
-          ? <>We couldn't open your invitation. <button type="button" className="linkish" onClick={() => { setNote(""); setChecking(true); setTries(tries + 1); }}>Try again</button></> : note}</p>}
+          ? <>We couldn't open your link. <button type="button" className="linkish" onClick={() => { setNote(""); setChecking(true); setTries(tries + 1); }}>Try again</button></> : note}</p>}
         {!isCode && <div className="tabs">
           <a href="#" className={mode === "in" ? "active" : ""} data-m="in" onClick={(e) => { e.preventDefault(); show("in"); }}>Sign in</a>
           <a href="#" className={mode === "up" ? "active" : ""} data-m="up" onClick={(e) => { e.preventDefault(); show("up"); }}>Create account</a>

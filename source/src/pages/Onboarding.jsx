@@ -173,7 +173,7 @@ export default function Onboarding() {
             <div className="ob-done-icon"><Icon name="check" size={34} strokeWidth={2.4} /></div>
             <h1>You're all set{firstName ? `, ${firstName}` : ""}!</h1>
             <p className="muted">{isStudent
-              ? "Your profile is complete. Next, invite your two supervisors, then fill in your first day."
+              ? "Your profile is complete. Next, send your two supervisors their links, then fill in your first day."
               : "Your profile is complete. Pages your student sends you will appear on your dashboard, ready to sign."}</p>
             {isStudent && (!orgFilled || !v.photo || !v.signature) && (
               <div className="ob-todo">

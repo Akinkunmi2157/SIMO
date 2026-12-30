@@ -36,7 +36,7 @@ function EntryModal({ day, entry, onClose, onSaved }) {
 
 // Give access / take back, plus who has signed
 function Access({ kind, start, page, canSend, before, label, warn = "", reload }) {
-  const { myStudent: s, name, safe } = useApp();
+  const { myStudent: s, name, safe, toast } = useApp();
   const [busy, setBusy] = useState(false);
   const people = [s.industry_supervisor_id, s.school_supervisor_id].filter(Boolean).map(name);
   const run = async (work, msg) => { setBusy(true); try { await safe(work, msg); } catch { /* shown */ } finally { setBusy(false); reload(); } };
@@ -46,7 +46,8 @@ function Access({ kind, start, page, canSend, before, label, warn = "", reload }
       {!page.industry_signed_at && !page.school_signed_at && <button className="btn sm" disabled={busy} onClick={() => run(() => DB.rpc("take_back_page", { page_id: page.id }), "Taken back. You can edit it again.")}>Take back to edit</button>}
     </div>);
   const send = () => {
-    if (people.length && !window.confirm(`Give ${people.join(" and ")} access to ${label}? ${warn}You won't be able to edit it unless you take it back before anyone signs.`)) return;
+    if (!people.length) return toast("Send your supervisors their links first. They are on your dashboard.", true);
+    if (!window.confirm(`Give ${people.join(" and ")} access to ${label}? ${warn}You won't be able to edit it unless you take it back before anyone signs.`)) return;
     run(async () => { if (before) await before(); await DB.rpc("send_page", { kind, period_start: start }); }, "Sent. Your supervisors can now sign it.");
   };
   return (
