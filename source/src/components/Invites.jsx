@@ -57,7 +57,7 @@ function RoleRow({ role, student, invites, reload }) {
         </div>
       ) : (
         <div className="invite-new row">
-          <input type="email" placeholder="Their email (optional)" value={email} onChange={(e) => setEmail(e.target.value)} aria-label={`${ROLE_LABEL[role]} email`} />
+          <label>Their email (optional)<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label={`${ROLE_LABEL[role]} email`} /></label>
           <button type="button" className="btn sm primary" onClick={create} data-invite={role}><Icon name="plus" size={15} /> Create invite link</button>
         </div>
       ))}
@@ -74,7 +74,7 @@ export default function InviteSupervisors() {
     <div className="card invites" id="invite">
       <div className="card-h"><h3>My supervisors</h3></div>
       {["industry_supervisor", "school_supervisor"].map((r) => <RoleRow key={r} role={r} student={myStudent} invites={invites} reload={() => setN(n + 1)} />)}
-      <p className="small muted" style={{ margin: ".4rem 0 0" }}>Each link works once. Send it only to that supervisor, because whoever opens it can sign your logbook. If they already use SIMO, they sign in with the same account.</p>
+      <p className="small muted" style={{ margin: ".4rem 0 0" }}>Each link works once. Send it only to that supervisor, because whoever opens it can sign your logbook.</p>
     </div>
   );
 }

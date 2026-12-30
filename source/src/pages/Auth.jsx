@@ -155,7 +155,7 @@ export default function Auth() {
         </div>}
         <form id="authf" onSubmit={submit} noValidate={mode === "up"}>
           {mode === "up" && <>
-            <label htmlFor="auth-name">Full name</label><input id="auth-name" autoComplete="name" name="full_name" required placeholder="e.g. Adaeze Nwosu" value={f.full_name} onChange={set("full_name")} {...errProps(errs, "full_name")} /><FieldError msg={errs.full_name} />
+            <label htmlFor="auth-name">Full name</label><input id="auth-name" autoComplete="name" name="full_name" required value={f.full_name} onChange={set("full_name")} {...errProps(errs, "full_name")} /><FieldError msg={errs.full_name} />
             {!invited && <p className="small muted">This creates a student account. Supervisors: open the link your student sent you.</p>}
           </>}
           {mode === "reset" && <p className="small muted" style={{ marginTop: 0 }}>Enter your account email. We'll send you a {CODE_LENGTH}-digit code to set a new password.</p>}

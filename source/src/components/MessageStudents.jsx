@@ -43,11 +43,11 @@ export default function MessageStudents({ students, first, onClose }) {
     <Modal onClose={onClose} label="Message students">
       <form onSubmit={send}>
         <h2>Message students</h2>
-        <label htmlFor={`${id}-to`}>To</label>
+        <label htmlFor={`${id}-to`}>To (@all or a student's name)</label>
         <div className="tobox">
           {chips.map((c) => <span key={c.id} className="chip">{c.name}<button type="button" aria-label={`Remove ${c.name}`} onClick={() => (all ? setAll(false) : setPicked(picked.filter((p) => p.id !== c.id)))}>×</button></span>)}
           {!all && <input id={`${id}-to`} value={text} autoComplete="off" autoFocus={!first} role="combobox" aria-expanded={open && options.length > 0} aria-controls={`${id}-list`} aria-activedescendant={open && options[at] ? `${id}-${options[at].id}` : undefined}
-            placeholder={picked.length ? "Add another" : "Type @all or a student's name"} onChange={(e) => { setText(e.target.value); setAt(0); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={keys} />}
+            onChange={(e) => { setText(e.target.value); setAt(0); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={keys} />}
           {open && options.length > 0 && <ul className="tolist" id={`${id}-list`} role="listbox">{options.map((o, i) => (
             <li key={o.id} id={`${id}-${o.id}`} role="option" aria-selected={i === at} className={i === at ? "on" : ""} onMouseDown={(e) => { e.preventDefault(); pick(o); }}><b>{o.name}</b><small>{o.more}</small></li>))}</ul>}
           {open && words && !options.length && !all && <ul className="tolist"><li className="none">No student matches “{text}”</li></ul>}

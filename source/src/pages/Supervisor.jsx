@@ -58,7 +58,7 @@ export function SupervisorDashboard() {
             : <Empty icon="check" title="You're up to date">When a student gives you access to a page, it appears here.</Empty>}
         </div>
         <div className="card"><div className="card-h"><h3>My students{students.length > 1 ? ` (${students.length})` : ""}</h3></div>
-          {students.length > 6 && <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search by name, matric number or company" aria-label="Search students" style={{ marginBottom: ".6rem" }} />}
+          {students.length > 6 && <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search students" aria-label="Search students" style={{ marginBottom: ".6rem" }} />}
           {shown.map(({ s }) => (
             <a key={s.id} className="linkrow" href={`#/student/${s.id}`}><span><b>{s.name}</b><small>{[s.matric_no, s.company_name].filter(Boolean).join(" · ")}</small></span><Icon name="arrow" size={16} /></a>))}
           {!students.length && <Empty icon="users" title="No students yet">Open the link your student sent you to be added.</Empty>}

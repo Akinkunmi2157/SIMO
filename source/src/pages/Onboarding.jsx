@@ -12,36 +12,38 @@ import { ROLE, fmt, readImage } from "../lib/logic";
 import { navigate } from "../lib/router";
 import Icon from "../components/Icon";
 import InstitutionPicker from "../components/InstitutionPicker";
+import Picker from "../components/Picker";
+import { BUSINESSES, COURSES, DEPARTMENTS, FACULTIES, JOBS, RANKS } from "../lib/choices";
 import { SignaturePad, FieldError } from "../components/ui";
 import * as R from "../lib/rules";
 import { focusFirstError } from "../lib/validate";
 
 const STEPS = {
   student: [
-    { key: "personal", title: "Personal details", hint: "Your name and contact", icon: "user" },
-    { key: "academic", title: "Academic details", hint: "Institution and course", icon: "school" },
-    { key: "placement", title: "Placement", hint: "Where you're training", icon: "building" },
-    { key: "organization", title: "Organization profile", hint: "Optional — for the logbook", icon: "file" },
-    { key: "finish", title: "Signature & review", hint: "Check and finish", icon: "pen" },
+    { key: "personal", title: "Personal details", icon: "user" },
+    { key: "academic", title: "Academic details", icon: "school" },
+    { key: "placement", title: "Placement", icon: "building" },
+    { key: "organization", title: "Organization profile", icon: "file" },
+    { key: "finish", title: "Signature & review", icon: "pen" },
   ],
   industry_supervisor: [
-    { key: "personal", title: "Your details", hint: "Name, position and contact", icon: "user" },
-    { key: "company", title: "Your organization", hint: "Where you supervise trainees", icon: "building" },
-    { key: "finish", title: "Signature & review", hint: "Used to sign logbooks", icon: "pen" },
+    { key: "personal", title: "Your details", icon: "user" },
+    { key: "company", title: "Your organization", icon: "building" },
+    { key: "finish", title: "Signature & review", icon: "pen" },
   ],
   school_supervisor: [
-    { key: "personal", title: "Your details", hint: "Name, rank and contact", icon: "user" },
-    { key: "institution", title: "Your institution", hint: "University or polytechnic", icon: "school" },
-    { key: "finish", title: "Signature & review", hint: "Used to sign logbooks", icon: "pen" },
+    { key: "personal", title: "Your details", icon: "user" },
+    { key: "institution", title: "Your institution", icon: "school" },
+    { key: "finish", title: "Signature & review", icon: "pen" },
   ],
 };
 
 // A labelled field. `err` shows a message under it and marks it invalid.
-const Field = ({ label, hint, children, wide, err, optional }) => (
+const Field = ({ label, children, wide, err, optional }) => (
   <div className={`ob-field ${wide ? "wide" : ""} ${err ? "has-err" : ""}`}>
     <label>{label}{optional && <span className="opt"> (optional)</span>}</label>
     <div className={err ? "invalid" : ""}>{children}</div>
-    {err ? <FieldError msg={err} /> : hint && <div className="ob-hint">{hint}</div>}
+    <FieldError msg={err} />
   </div>
 );
 
@@ -79,7 +81,8 @@ export default function Onboarding() {
     products: s.products || "", org_structure: s.org_structure || "", org_chart: s.org_chart || "",
   });
   const clearErr = (k) => errs[k] && setErrs((x) => { const n = { ...x }; delete n[k]; return n; });
-  const set = (k) => (e) => { setV({ ...v, [k]: e.target.value }); clearErr(k); };
+  const put = (k) => (x) => { setV({ ...v, [k]: x }); clearErr(k); };
+  const set = (k) => (e) => put(k)(e.target.value);
   const cur = steps[step];
   const isStudent = me.role === "student";
   const orgFilled = Boolean(v.products.trim() || v.org_structure.trim() || v.org_chart);
@@ -157,7 +160,7 @@ export default function Onboarding() {
             return (
               <li key={st.key} className={state}>
                 <span className="ob-dot">{state === "done" ? <Icon name="check" size={14} strokeWidth={2.6} /> : state === "skipped" ? "–" : i + 1}</span>
-                <span><b>{st.title}</b><small>{state === "skipped" ? "Skipped — you can add it later" : st.hint}</small></span>
+                <span><b>{st.title}</b>{state === "skipped" && <small>Skipped</small>}</span>
               </li>);
           })}
         </ol>
@@ -193,45 +196,44 @@ export default function Onboarding() {
                 {isStudent && (
                   <div className="ob-photo wide">
                     <div className="photo-box">{v.photo ? <img src={v.photo} alt="Passport" /> : <><Icon name="user" size={26} /><br />Passport photo</>}</div>
-                    <div><b>Passport photograph</b><div className="ob-hint">Printed on your logbook's particulars page. A clear head-and-shoulders photo. Optional now.</div>
+                    <div><b>Passport photograph</b><span className="opt"> (optional)</span><br />
                       <label className="btn sm" style={{ margin: ".5rem 0 0", fontWeight: 500 }}>Upload photo<input type="file" accept="image/*" hidden onChange={(e) => pick("photo", e, 360)} /></label></div>
                   </div>)}
-                <Field err={E("full_name")} label="Full name" hint={isStudent ? "As it should appear on your logbook" : "Include your title, e.g. Engr. or Dr."}><input name="full_name" required value={v.full_name} onChange={set("full_name")} /></Field>
-                <Field err={E("phone")} label="Phone number"><input name="phone" type="tel" required placeholder="e.g. 0803 000 0000" value={v.phone} onChange={set("phone")} /></Field>
-                {me.role === "industry_supervisor" && <Field err={E("job_title")} label="Position / job title" wide><input name="job_title" required placeholder="e.g. Senior Software Engineer, HR Manager" value={v.job_title} onChange={set("job_title")} /></Field>}
-                {me.role === "school_supervisor" && <Field err={E("job_title")} label="Rank / title" wide><input name="job_title" required placeholder="e.g. Lecturer I, Senior Lecturer, Professor" value={v.job_title} onChange={set("job_title")} /></Field>}
+                <Field err={E("full_name")} label="Full name"><input name="full_name" required value={v.full_name} onChange={set("full_name")} /></Field>
+                <Field err={E("phone")} label="Phone number"><input name="phone" type="tel" required value={v.phone} onChange={set("phone")} /></Field>
+                {me.role === "industry_supervisor" && <Field err={E("job_title")} label="Position / job title" wide><Picker rows={JOBS} name="job_title" label="Position / job title" value={v.job_title} onChange={put("job_title")} /></Field>}
+                {me.role === "school_supervisor" && <Field err={E("job_title")} label="Rank / title" wide><Picker rows={RANKS} name="job_title" label="Rank / title" value={v.job_title} onChange={put("job_title")} /></Field>}
               </div>)}
 
             {cur.key === "academic" && (
               <div className="ob-grid">
-                <Field err={E("institution")} label="Institution" hint="Search by name, town or abbreviation (UNILAG, OAU, YABATECH…)" wide>
-                  <InstitutionPicker value={v.institution} required onChange={(x) => { setV({ ...v, institution: x }); clearErr("institution"); }} /></Field>
-                <Field err={E("faculty")} label="Faculty / school" optional><input name="faculty" value={v.faculty} onChange={set("faculty")} placeholder="e.g. Computing" /></Field>
-                <Field err={E("department")} label="Department"><input name="department" required value={v.department} onChange={set("department")} placeholder="e.g. Computer Science" /></Field>
-                <Field err={E("course")} label="Course of study" optional><input name="course" value={v.course} onChange={set("course")} placeholder="e.g. B.Sc. Computer Science" /></Field>
+                <Field err={E("institution")} label="Institution" wide>
+                  <InstitutionPicker value={v.institution} required onChange={put("institution")} /></Field>
+                <Field err={E("faculty")} label="Faculty / school" optional><Picker rows={FACULTIES} name="faculty" label="Faculty / school" value={v.faculty} onChange={put("faculty")} /></Field>
+                <Field err={E("department")} label="Department"><Picker rows={COURSES} name="department" label="Department" value={v.department} onChange={put("department")} /></Field>
+                <Field err={E("course")} label="Course of study" optional><Picker rows={COURSES} name="course" label="Course of study" value={v.course} onChange={put("course")} /></Field>
                 <Field label="Level"><select name="level" value={v.level} onChange={set("level")}>
                   <option value="">— select —</option>{["100", "200", "300", "400", "500", "ND I", "ND II", "HND I", "HND II"].map((l) => <option key={l}>{l}</option>)}</select></Field>
-                <Field err={E("matric_no")} label="Matric / registration number"><input name="matric_no" required placeholder="e.g. CSC/2021/045" value={v.matric_no} onChange={set("matric_no")} /></Field>
+                <Field err={E("matric_no")} label="Matric / registration number"><input name="matric_no" required value={v.matric_no} onChange={set("matric_no")} /></Field>
                 <Field label="SIWES phase"><select name="siwes_phase" value={v.siwes_phase} onChange={set("siwes_phase")}><option>SIWES I</option><option>SIWES II</option></select></Field>
               </div>)}
 
             {cur.key === "placement" && (
               <div className="ob-grid">
-                <Field err={E("company_name")} label="Organization / establishment" wide><input name="company_name" required value={v.company_name} onChange={set("company_name")} placeholder="Where you are doing your industrial training" /></Field>
-                <Field err={E("company_sector")} label="Type of business" optional><input name="company_sector" value={v.company_sector} onChange={set("company_sector")} placeholder="e.g. Information Technology, Oil & Gas" /></Field>
+                <Field err={E("company_name")} label="Organization / establishment" wide><input name="company_name" required value={v.company_name} onChange={set("company_name")} /></Field>
+                <Field err={E("company_sector")} label="Type of business" optional><Picker rows={BUSINESSES} name="company_sector" label="Type of business" value={v.company_sector} onChange={put("company_sector")} /></Field>
                 <Field label="Size of organization"><select name="company_size" value={v.company_size} onChange={set("company_size")}>
                   <option value="">— select —</option><option>Large</option><option>Medium</option><option>Small</option></select></Field>
                 <Field err={E("start_date")} label="Training start date"><input type="date" name="start_date" required value={v.start_date} onChange={set("start_date")} /></Field>
                 <Field err={E("end_date")} label="Training end date"><input type="date" name="end_date" required value={v.end_date} onChange={set("end_date")} /></Field>
-                <Field err={E("company_address")} label="Full address of organization" optional wide><textarea name="company_address" style={{ minHeight: 70 }} value={v.company_address} onChange={set("company_address")} placeholder="e.g. 12 Adeola Odeku Street, Victoria Island, Lagos" /></Field>
+                <Field err={E("company_address")} label="Full address of organization" optional wide><textarea name="company_address" style={{ minHeight: 70 }} value={v.company_address} onChange={set("company_address")} /></Field>
               </div>)}
 
             {cur.key === "organization" && (
               <div className="ob-grid">
-                <p className="ob-note wide"><Icon name="file" size={16} /><span>These fill the <b>Organization Profile</b> and <b>Organization Structure</b> pages of your logbook. You can skip them now and add them later under My details.</span></p>
-                <Field err={E("products")} label="Products / jobs undertaken" optional hint="One per line, up to 6 — e.g. Payments API, Mobile banking app" wide><textarea name="products" value={v.products} onChange={set("products")} /></Field>
-                <Field err={E("org_structure")} label="Description of organization structure" optional wide><textarea name="org_structure" style={{ minHeight: 100 }} value={v.org_structure} onChange={set("org_structure")} placeholder="e.g. The company is headed by a Managing Director. It has four departments… I am attached to the Software Engineering unit under the Head of Technology." /></Field>
-                <Field label="Organization chart (image)" wide>
+                <Field err={E("products")} label="Products / jobs undertaken, one per line" optional wide><textarea name="products" value={v.products} onChange={set("products")} /></Field>
+                <Field err={E("org_structure")} label="Description of organization structure" optional wide><textarea name="org_structure" style={{ minHeight: 100 }} value={v.org_structure} onChange={set("org_structure")} /></Field>
+                <Field label="Organization chart" optional wide>
                   <div className="row"><label className="btn sm" style={{ margin: 0, fontWeight: 500 }}>Upload chart<input type="file" accept="image/*" hidden onChange={(e) => pick("org_chart", e, 1400)} /></label>
                     {v.org_chart && <button type="button" className="btn sm" onClick={() => setV({ ...v, org_chart: "" })}>Remove</button>}</div>
                   {v.org_chart && <img src={v.org_chart} alt="Organization chart" className="ob-chart" />}
@@ -240,21 +242,20 @@ export default function Onboarding() {
 
             {cur.key === "company" && (
               <div className="ob-grid">
-                <Field err={E("organisation")} label="Company / organization name" hint="The organization where your SIWES trainees are attached" wide><input name="organisation" required value={v.organisation} onChange={set("organisation")} /></Field>
+                <Field err={E("organisation")} label="Company / organization name" wide><input name="organisation" required value={v.organisation} onChange={set("organisation")} /></Field>
               </div>)}
 
             {cur.key === "institution" && (
               <div className="ob-grid">
-                <Field err={E("institution")} label="Institution" hint="The university or polytechnic you supervise for" wide>
-                  <InstitutionPicker value={v.institution} required onChange={(x) => { setV({ ...v, institution: x }); clearErr("institution"); }} /></Field>
-                <Field err={E("organisation")} label="Faculty / department" wide><input name="organisation" required value={v.organisation} onChange={set("organisation")} placeholder="e.g. Department of Computer Science" /></Field>
+                <Field err={E("institution")} label="Institution" wide>
+                  <InstitutionPicker value={v.institution} required onChange={put("institution")} /></Field>
+                <Field err={E("organisation")} label="Faculty / department" wide><Picker rows={DEPARTMENTS} name="organisation" label="Faculty / department" value={v.organisation} onChange={put("organisation")} /></Field>
               </div>)}
 
             {cur.key === "finish" && (
               <div className="ob-grid">
                 <div className="wide">
-                  <label>Signature</label>
-                  <div className="ob-hint" style={{ marginBottom: ".4rem" }}>Draw with your mouse or finger, or upload a scanned signature. Optional now — you can add it later.</div>
+                  <label>Signature<span className="opt"> (optional)</span></label>
                   <SignaturePad current={v.signature} onSave={(url) => { setV({ ...v, signature: url }); toast("Signature added"); }} />
                 </div>
                 <div className="ob-review wide">
@@ -268,10 +269,10 @@ export default function Onboarding() {
                       <dt>Institution</dt><dd>{v.institution}</dd><dt>Department</dt><dd>{[v.department, v.course, v.level && `${v.level} level`].filter(Boolean).join(" · ")}</dd>
                       <dt>Matric no.</dt><dd>{v.matric_no}</dd><dt>Placement</dt><dd>{v.company_name}</dd>
                       <dt>Training period</dt><dd>{fmt(v.start_date)} – {fmt(v.end_date)} ({v.siwes_phase})</dd>
-                      <dt>Organization profile</dt><dd>{orgFilled ? "Added" : <span className="muted">Skipped — add later under My details</span>}</dd>
+                      <dt>Organization profile</dt><dd>{orgFilled ? "Added" : <span className="muted">Not added</span>}</dd>
                       <dt>Passport photo</dt><dd>{v.photo ? "Added" : <span className="muted">Not added</span>}</dd>
                     </>}
-                    <dt>Signature</dt><dd>{v.signature ? "Added" : <span className="muted">Not added — draw it above, or add it later</span>}</dd>
+                    <dt>Signature</dt><dd>{v.signature ? "Added" : <span className="muted">Not added</span>}</dd>
                   </dl>
                 </div>
               </div>)}

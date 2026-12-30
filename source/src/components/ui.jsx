@@ -80,7 +80,6 @@ export function SignaturePad({ current, onSave }) {
   const pos = (e) => { const r = c.current.getBoundingClientRect(); return [(e.clientX - r.left) * (c.current.width / r.width), (e.clientY - r.top) * (c.current.height / r.height)]; };
   return (
     <div className="sigbox">
-      <div className="small muted">Your signature is printed on the logbook pages you sign.</div>
       <canvas id="sigpad" ref={c} width="460" height="130"
         onPointerDown={(e) => { drawing.current = true; setDirty(true); c.current.setPointerCapture(e.pointerId); const x = ctx(); x.beginPath(); x.moveTo(...pos(e)); }}
         onPointerMove={(e) => { if (drawing.current) { const x = ctx(); x.lineTo(...pos(e)); x.stroke(); } }}
